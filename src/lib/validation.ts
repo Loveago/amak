@@ -366,6 +366,10 @@ export const settingsSchema = z.object({
   elitnut_enabled: z.enum(["true", "false"]).optional(),
   elitnut_api_key: z.string().max(255).optional(),
 
+  // GrandTech Data Settings
+  grandtech_enabled: z.enum(["true", "false"]).optional(),
+  grandtech_api_key: z.string().max(512).optional(),
+
   // GHConnect Settings
   ghconnect_enabled: z.enum(["true", "false"]).optional(),
   ghconnect_api_key: z.string().max(255).optional(),

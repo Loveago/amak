@@ -40,7 +40,9 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
 
   const [syncing, setSyncing] = React.useState(false);
   const [testingConnection, setTestingConnection] = React.useState(false);
+  const [testingGrandTech, setTestingGrandTech] = React.useState(false);
   const [showElitnutKey, setShowElitnutKey] = React.useState(false);
+  const [showGrandTechKey, setShowGrandTechKey] = React.useState(false);
   const [testResult, setTestResult] = React.useState<{
     provider: string;
     message: string;
@@ -49,6 +51,7 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
 
   const isRoutingEnabled = settings.provider_routing_enabled === "true";
   const isElitnutEnabled = settings.elitnut_enabled !== "false";
+  const isGrandTechEnabled = settings.grandtech_enabled !== "false";
   const applyElitnutAllPreset = () => {
     setSettings((s) => ({
       ...s,
@@ -98,7 +101,7 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
       const response = await fetch("/api/admin/provider-apis/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey: settings.elitnut_api_key }),
+        body: JSON.stringify({ provider: "ELITNUT", apiKey: settings.elitnut_api_key }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Elitnut connection test failed.");
@@ -107,6 +110,25 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
       setTestResult({ provider: "Elitnut", message: (error as Error).message, success: false });
     } finally {
       setTestingConnection(false);
+    }
+  };
+
+  const testGrandTechConnection = async () => {
+    setTestingGrandTech(true);
+    setTestResult(null);
+    try {
+      const response = await fetch("/api/admin/provider-apis/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "GRANDTECH", apiKey: settings.grandtech_api_key }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "GrandTech connection test failed.");
+      setTestResult({ provider: "GrandTech", message: "GrandTech API is reachable and authenticated.", success: true });
+    } catch (error) {
+      setTestResult({ provider: "GrandTech", message: (error as Error).message, success: false });
+    } finally {
+      setTestingGrandTech(false);
     }
   };
 
@@ -344,6 +366,7 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
               <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 uppercase tracking-wider">
                 <th className="py-2.5 px-3 font-medium">Network / Bundle Type</th>
                 <th className="py-2.5 px-3 font-medium text-center">Elitnut API</th>
+                <th className="py-2.5 px-3 font-medium text-center">GrandTech API</th>
                 <th className="py-2.5 px-3 font-medium text-center">Manual File Export</th>
                 <th className="py-2.5 px-3 font-medium text-right">Active Mode</th>
               </tr>
@@ -352,7 +375,12 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
               {networkRows.map((row) => {
                 const settingKey = `provider_route_${row.key}`;
                 const rawVal = settings[settingKey];
-                const currentVal = rawVal === "MANUAL" ? "MANUAL" : "ELITNUT";
+                const currentVal =
+                  rawVal === "MANUAL"
+                    ? "MANUAL"
+                    : rawVal === "GRANDTECH"
+                      ? "GRANDTECH"
+                      : "ELITNUT";
 
                 return (
                   <tr key={row.key} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
@@ -382,7 +410,26 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                       </label>
                     </td>
 
-                    {/* 2. Manual Export Option */}
+                    {/* 2. GrandTech Option */}
+                    <td className="py-3 px-3 text-center">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name={settingKey}
+                          value="GRANDTECH"
+                          checked={currentVal === "GRANDTECH"}
+                          onChange={() =>
+                            setSettings((s) => ({ ...s, [settingKey]: "GRANDTECH" }))
+                          }
+                          className="text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span className="text-indigo-700 dark:text-indigo-400 font-medium text-xs">
+                          GrandTech API
+                        </span>
+                      </label>
+                    </td>
+
+                    {/* 3. Manual Export Option */}
                     <td className="py-3 px-3 text-center">
                       <label className="inline-flex items-center gap-1.5 cursor-pointer">
                         <input
@@ -397,7 +444,7 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                       </label>
                     </td>
 
-                    {/* 3. Active Mode Pill */}
+                    {/* 4. Active Mode Pill */}
                     <td className="py-3 px-3 text-right">
                       {!isRoutingEnabled ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -406,6 +453,10 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                       ) : currentVal === "ELITNUT" ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-semibold">
                           ⚡ Elitnut API
+                        </span>
+                      ) : currentVal === "GRANDTECH" ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 font-semibold">
+                          ⚡ GrandTech API
                         </span>
                       ) : (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -511,6 +562,89 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
           </div>
         </div>
       </div>
+
+      {/* 4. GrandTech Data Orders Gateway Configuration */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 shadow-sm">
+              <Server className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                  GrandTech Data Orders Gateway
+                </h3>
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300">
+                  REST
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Dispense Telecel, MTN, or AirtelTigo data orders via GrandTech (`backend.grandtechub.cloud`).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Enable GrandTech:</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isGrandTechEnabled}
+              onClick={() =>
+                setSettings((s) => ({
+                  ...s,
+                  grandtech_enabled: isGrandTechEnabled ? "false" : "true",
+                }))
+              }
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                isGrandTechEnabled ? "bg-indigo-600" : "bg-slate-300 dark:bg-slate-700"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                  isGrandTechEnabled ? "left-[22px]" : "left-0.5"
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="space-y-1.5">
+            <Label className="flex items-center justify-between">
+              <span>GrandTech API Key (`x-api-key`)</span>
+              <span className="text-[10px] text-slate-400">Falls back to GrandTech AFA key if blank</span>
+            </Label>
+            <div className="relative">
+              <Input
+                type={showGrandTechKey ? "text" : "password"}
+                placeholder={settings.grandtech_key_configured === "true" ? "Key configured · enter to replace" : "Enter your GrandTech key"}
+                value={settings.grandtech_api_key ?? ""}
+                onChange={(e) => setSettings((s) => ({ ...s, grandtech_api_key: e.target.value }))}
+                className="pr-10 font-mono text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowGrandTechKey(!showGrandTechKey)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showGrandTechKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Set Telecel to <strong>GrandTech API</strong> in the routing matrix above, then click Save Settings.
+            </p>
+          </div>
+
+          <div className="flex items-end">
+            <Button type="button" variant="outline" size="sm" onClick={testGrandTechConnection} disabled={testingGrandTech}>
+              {testingGrandTech ? "Checking…" : "Test GrandTech connection"}
+            </Button>
+          </div>
+        </div>
+      </div>
+
       <GrandTechAfaSettings />
     </div>
   );

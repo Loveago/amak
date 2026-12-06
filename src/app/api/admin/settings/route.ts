@@ -10,12 +10,20 @@ async function readSettings() {
   const settings = await prisma.systemSetting.findMany();
   const map: Record<string, string> = {};
   for (const { key, value } of settings) {
-    if (key !== GRANDTECH_AFA_SETTING && key !== "elitnut_api_key" && key !== "tskconnect_api_key" && key !== "tskconnect_webhook_secret") {
+    if (key !== GRANDTECH_AFA_SETTING && key !== "elitnut_api_key" && key !== "grandtech_api_key" && key !== "tskconnect_api_key" && key !== "tskconnect_webhook_secret") {
       map[key] = value;
     }
   }
   map.elitnut_key_configured = String(Boolean(
     settings.find(({ key }) => key === "elitnut_api_key")?.value.trim() || process.env.ELITNUT_API_KEY?.trim()
+  ));
+  let afaKey = "";
+  try {
+    const rawAfa = settings.find(({ key }) => key === GRANDTECH_AFA_SETTING)?.value;
+    if (rawAfa) afaKey = JSON.parse(rawAfa)?.key || "";
+  } catch {}
+  map.grandtech_key_configured = String(Boolean(
+    settings.find(({ key }) => key === "grandtech_api_key")?.value.trim() || afaKey.trim() || process.env.GRANDAPI_API_KEY?.trim()
   ));
   return map;
 }
@@ -38,7 +46,7 @@ export async function PATCH(request: NextRequest) {
     for (const [key, value] of Object.entries(input)) {
       if (value === undefined) continue;
       const strValue = String(value);
-      if (key === "elitnut_api_key" && !strValue.trim()) continue;
+      if ((key === "elitnut_api_key" || key === "grandtech_api_key") && !strValue.trim()) continue;
       await prisma.systemSetting.upsert({
         where: { key },
         update: { value: strValue },
@@ -63,6 +71,7 @@ export async function PATCH(request: NextRequest) {
         : `${auditSafeInput.bigwindata_api_key.slice(0, 4)}...${auditSafeInput.bigwindata_api_key.slice(-4)}`;
     }
     if (auditSafeInput.elitnut_api_key) auditSafeInput.elitnut_api_key = "********";
+    if (auditSafeInput.grandtech_api_key) auditSafeInput.grandtech_api_key = "********";
 
     await recordAudit({
       userId: actor.id,

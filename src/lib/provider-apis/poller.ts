@@ -1,6 +1,6 @@
 import { ELITNUT_POLL_INTERVAL_SECONDS } from "./elitnut";
 import { prisma } from "../prisma";
-import { syncElitnutOrder } from "./router";
+import { syncElitnutOrder, syncGrandTechOrder } from "./router";
 
 /**
  * Self-scheduling background poller for in-flight Elitnut orders.
@@ -55,6 +55,29 @@ export function startProviderSyncPoller() {
             await syncElitnutOrder(order, "Automatic Background Poller");
           } catch (err: any) {
             console.error(`[ProviderSyncPoller] Error syncing Elitnut order #${order.id}:`, err?.message || err);
+          }
+        }
+      }
+
+      // Find in-flight GrandTech orders (PENDING or PROCESSING) and sync their status
+      const inFlightGrandTechOrders = await prisma.order.findMany({
+        where: {
+          status: { in: ["PENDING", "PROCESSING"] },
+          providerReference: { startsWith: "GRANDTECH:" },
+          NOT: { providerReference: { startsWith: "GRANDTECH:PENDING:" } },
+          updatedAt: { lte: cutoffTime },
+        },
+        take: 100,
+        orderBy: { updatedAt: "asc" },
+      });
+
+      if (inFlightGrandTechOrders.length > 0) {
+        console.log(`[ProviderSyncPoller] Syncing ${inFlightGrandTechOrders.length} in-flight GrandTech order(s)...`);
+        for (const order of inFlightGrandTechOrders) {
+          try {
+            await syncGrandTechOrder(order, "Automatic Background Poller");
+          } catch (err: any) {
+            console.error(`[ProviderSyncPoller] Error syncing GrandTech order #${order.id}:`, err?.message || err);
           }
         }
       }

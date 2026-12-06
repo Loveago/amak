@@ -7,7 +7,12 @@ import {
   ElitnutClient, ElitnutHttpError, ELITNUT_BASE_URL, ELITNUT_POLL_INTERVAL_SECONDS,
   elitnutNetwork, elitnutTransactionStatus, type ElitnutTransaction,
 } from "./elitnut";
-import type { ProviderRoutingConfig, ProviderType, ProviderDispatchResult, ElitnutConfig } from "./types";
+import {
+  GrandTechClient, GrandTechHttpError, GRANDTECH_BASE_URL, GRANDTECH_POLL_INTERVAL_SECONDS,
+  grandtechNetwork, grandtechTransactionStatus, type GrandTechNetwork,
+} from "./grandtech";
+import { GRANDTECH_AFA_SETTING } from "../grandtech-afa-config";
+import type { ProviderRoutingConfig, ProviderType, ProviderDispatchResult, ElitnutConfig, GrandTechConfig } from "./types";
 
 /**
  * Standard Ghanaian network keys supported in routing
@@ -19,6 +24,23 @@ export const SUPPORTED_ROUTING_NETWORKS = [
   "AIRTELTIGO_ISHARE",
   "AIRTELTIGO_BIGTIME",
 ] as const;
+
+function normalizeRouteProvider(raw: string): ProviderType {
+  const val = raw.trim().toUpperCase();
+  if (val === "MANUAL") return "MANUAL";
+  if (val === "GRANDTECH" || val === "GRANDAPI") return "GRANDTECH";
+  return "ELITNUT";
+}
+
+function readAfaKeyFallback(rawAfaJson: string | undefined): string {
+  if (!rawAfaJson) return "";
+  try {
+    const parsed = JSON.parse(rawAfaJson);
+    return typeof parsed?.key === "string" ? parsed.key.trim() : "";
+  } catch {
+    return "";
+  }
+}
 
 /**
  * Reads provider routing configuration from system settings
@@ -33,11 +55,7 @@ export async function getProviderRoutingConfig(): Promise<ProviderRoutingConfig>
   const networkRoutes: Record<string, ProviderType> = {};
   for (const net of SUPPORTED_ROUTING_NETWORKS) {
     const rawVal = getVal(`provider_route_${net}`, "ELITNUT");
-    if (rawVal === "MANUAL") {
-      networkRoutes[net] = "MANUAL";
-    } else {
-      networkRoutes[net] = "ELITNUT";
-    }
+    networkRoutes[net] = normalizeRouteProvider(rawVal);
   }
 
   // Also include any dynamically saved routes for custom categories
@@ -45,13 +63,16 @@ export async function getProviderRoutingConfig(): Promise<ProviderRoutingConfig>
     if (key.startsWith("provider_route_")) {
       const net = key.replace("provider_route_", "").toUpperCase();
       if (!networkRoutes[net]) {
-        networkRoutes[net] = val === "MANUAL" ? "MANUAL" : "ELITNUT";
+        networkRoutes[net] = normalizeRouteProvider(val);
       }
     }
   }
 
-  const rawDefault = getVal("provider_routing_default", "ELITNUT") as ProviderType;
-  const defaultProvider = rawDefault === "MANUAL" ? "MANUAL" : "ELITNUT";
+  const defaultProvider = normalizeRouteProvider(getVal("provider_routing_default", "ELITNUT"));
+  const grandtechKey =
+    getVal("grandtech_api_key").trim() ||
+    readAfaKeyFallback(map.get(GRANDTECH_AFA_SETTING)) ||
+    (process.env.GRANDAPI_API_KEY || "").trim();
 
   return {
     enabled: getVal("provider_routing_enabled", "true") === "true",
@@ -61,6 +82,10 @@ export async function getProviderRoutingConfig(): Promise<ProviderRoutingConfig>
     elitnut: {
       enabled: getVal("elitnut_enabled", "true") === "true",
       apiKey: (getVal("elitnut_api_key").trim() || process.env.ELITNUT_API_KEY || "").trim(),
+    },
+    grandtech: {
+      enabled: getVal("grandtech_enabled", "true") === "true",
+      apiKey: grandtechKey,
     },
   };
 }
@@ -73,6 +98,13 @@ export function isElitnutActive(elitnut: ElitnutConfig): boolean {
 }
 
 /**
+ * Check if GrandTech integration is configured with an active API key
+ */
+export function isGrandTechActive(grandtech: GrandTechConfig): boolean {
+  return grandtech.enabled && Boolean(grandtech.apiKey && grandtech.apiKey.trim().length > 0);
+}
+
+/**
  * Determines whether auto-dispatch should trigger on order creation.
  * If provider routing master switch is disabled, returns false.
  */
@@ -80,7 +112,7 @@ export function shouldAutoDispatch(config: ProviderRoutingConfig): boolean {
   if (!config.enabled) {
     return false;
   }
-  return config.autoDispatch || isElitnutActive(config.elitnut);
+  return config.autoDispatch || isElitnutActive(config.elitnut) || isGrandTechActive(config.grandtech);
 }
 
 /**
@@ -196,9 +228,14 @@ export async function dispatchOrder(
   }
 
   if (order.providerReference) {
+    const existingProvider: ProviderType = order.providerReference.startsWith("ELITNUT:")
+      ? "ELITNUT"
+      : order.providerReference.startsWith("GRANDTECH:")
+        ? "GRANDTECH"
+        : "MANUAL";
     return {
       success: true,
-      provider: order.providerReference.startsWith("ELITNUT:") ? "ELITNUT" : "MANUAL",
+      provider: existingProvider,
       status: order.status,
       error: `Order already dispatched to provider (${order.providerReference})`,
     };
@@ -226,6 +263,86 @@ export async function dispatchOrder(
       provider: "MANUAL",
       status: "PENDING",
     };
+  }
+
+  if (provider === "GRANDTECH") {
+    if (!isGrandTechActive(config.grandtech)) {
+      return { success: false, provider, error: "GrandTech is disabled or missing its API key." };
+    }
+
+    let gtNetwork: GrandTechNetwork;
+    let phone: string;
+    try {
+      phone = normalizeGhanaPhoneNumber(order.phoneNumber);
+      if (!/^0\d{9}$/.test(phone) || !Number.isFinite(order.gbAmount) || order.gbAmount <= 0) {
+        throw new Error("GrandTech requires a valid Ghanaian number and a positive package size.");
+      }
+      gtNetwork = grandtechNetwork(order.network);
+    } catch (error) {
+      return { success: false, provider, error: (error as Error).message };
+    }
+
+    const tempRef = `GRANDTECH:PENDING:${randomUUID()}`;
+    const reserved = await prisma.order.updateMany({
+      where: { id: order.id, status: order.status, providerReference: null, exportBatchId: null, isSandbox: false },
+      data: { provider, providerReference: tempRef, failureReason: null },
+    });
+    if (!reserved.count) return { success: false, provider, error: "Order cannot be dispatched again." };
+
+    const client = new GrandTechClient(config.grandtech.apiKey);
+    const start = Date.now();
+    try {
+      const result = await client.submitOrder(gtNetwork, phone, order.gbAmount);
+      const finalRef = result.orderId ? `GRANDTECH:${result.orderId}` : tempRef;
+      await prisma.order.updateMany({
+        where: { id: order.id, providerReference: tempRef },
+        data: { providerReference: finalRef },
+      });
+      await changeOrderStatus(
+        orderId,
+        "PROCESSING",
+        "Submitted for delivery",
+        { id: "system", label: "GrandTech Gateway" },
+        { expectedStatus: order.status, force: true }
+      );
+      await recordOrderApiLog({
+        orderId,
+        provider,
+        providerReference: finalRef,
+        action: "SUBMIT_ORDER",
+        endpoint: `${GRANDTECH_BASE_URL}/api/orders`,
+        method: "POST",
+        requestPayload: result.requestBody,
+        responsePayload: result.payload,
+        statusCode: result.statusCode,
+        success: true,
+        durationMs: Date.now() - start,
+      });
+      return { success: true, provider, providerReference: finalRef, status: "PROCESSING" };
+    } catch (error) {
+      const rejected = error instanceof GrandTechHttpError && error.rejected;
+      const message = rejected ? (error.message || "Delivery request was rejected.") : "Submission unconfirmed. Awaiting delivery status.";
+      await prisma.order.updateMany({
+        where: { id: order.id, providerReference: tempRef, status: order.status },
+        data: { failureReason: message, ...(rejected ? { providerReference: null } : {}) },
+      });
+      await recordOrderApiLog({
+        orderId,
+        provider,
+        providerReference: tempRef,
+        action: "SUBMIT_ORDER",
+        endpoint: `${GRANDTECH_BASE_URL}/api/orders`,
+        method: "POST",
+        requestPayload: { network: gtNetwork, phone, gbAmount: order.gbAmount },
+        statusCode: error instanceof GrandTechHttpError ? error.status : undefined,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : message,
+        durationMs: Date.now() - start,
+      });
+      return rejected
+        ? { success: false, provider, error: message }
+        : { success: true, provider, providerReference: tempRef, status: order.status };
+    }
   }
 
   if (provider !== "ELITNUT" || !isElitnutActive(config.elitnut)) {
@@ -344,6 +461,77 @@ export async function syncElitnutOrder(
     await recordOrderApiLog({
       ...log, statusCode: error instanceof ElitnutHttpError ? error.status : undefined,
       success: false, errorMessage: message, durationMs: Date.now() - start,
+    });
+    return { changed: false, error: message };
+  }
+}
+
+/** Reconcile a referenced GrandTech transaction without resubmitting it. */
+export async function syncGrandTechOrder(
+  orderIdOrRecord: number | { id: number },
+  actorLabel = "Automatic Status Poller",
+  options: { forceCheck?: boolean } = {}
+): Promise<{ changed: boolean; previousStatus?: string; newStatus?: string; error?: string }> {
+  const orderId = typeof orderIdOrRecord === "number" ? orderIdOrRecord : orderIdOrRecord.id;
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (
+    !order?.providerReference?.startsWith("GRANDTECH:") ||
+    order.providerReference.startsWith("GRANDTECH:PENDING:") ||
+    !["PENDING", "PROCESSING"].includes(order.status)
+  ) {
+    return { changed: false };
+  }
+
+  const cutoff = Date.now() - GRANDTECH_POLL_INTERVAL_SECONDS * 1000;
+  if (!options.forceCheck && order.updatedAt.getTime() > cutoff) return { changed: false };
+
+  const config = await getProviderRoutingConfig();
+  if (!isGrandTechActive(config.grandtech)) return { changed: false, error: "GrandTech is not configured." };
+
+  const claimed = await prisma.order.updateMany({
+    where: { id: orderId, updatedAt: order.updatedAt, status: order.status, providerReference: order.providerReference },
+    data: { updatedAt: new Date() },
+  });
+  if (!claimed.count) return { changed: false };
+
+  const remoteId = order.providerReference.slice("GRANDTECH:".length);
+  const start = Date.now();
+  const log = {
+    orderId,
+    provider: "GRANDTECH",
+    providerReference: order.providerReference,
+    action: "SYNC_ORDER",
+    endpoint: `${GRANDTECH_BASE_URL}/api/orders/${encodeURIComponent(remoteId)}`,
+    method: "GET",
+  };
+  try {
+    const result = await new GrandTechClient(config.grandtech.apiKey).getOrder(remoteId);
+    const status = grandtechTransactionStatus(result.payload);
+    await recordOrderApiLog({
+      ...log,
+      responsePayload: result.payload,
+      statusCode: result.statusCode,
+      success: true,
+      durationMs: Date.now() - start,
+    });
+    if (!status || status === order.status) return { changed: false };
+
+    const { changed } = await changeOrderStatus(
+      orderId,
+      status,
+      `Delivery status updated to ${status.toLowerCase()}`,
+      { id: "system", label: actorLabel },
+      { expectedStatus: order.status, force: true }
+    );
+    return { changed, previousStatus: order.status, newStatus: changed ? status : order.status };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "GrandTech status lookup failed.";
+    await recordOrderApiLog({
+      ...log,
+      statusCode: error instanceof GrandTechHttpError ? error.status : undefined,
+      success: false,
+      errorMessage: message,
+      durationMs: Date.now() - start,
     });
     return { changed: false, error: message };
   }
