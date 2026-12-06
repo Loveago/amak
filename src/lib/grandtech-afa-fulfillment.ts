@@ -152,7 +152,7 @@ export async function reconcileGrandTechAfa() {
 
 export function startGrandTechAfaPoller() {
   const processState = globalThis as typeof globalThis & { grandTechAfaTimer?: NodeJS.Timeout };
-  const worker = process.env.pm_id ?? process.env.NODE_APP_INSTANCE ?? "0";
+  const worker = process.env.NODE_APP_INSTANCE ?? "0";
   if (processState.grandTechAfaTimer || worker !== "0") return;
 
   let running = false;
