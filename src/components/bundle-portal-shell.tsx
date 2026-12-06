@@ -283,7 +283,7 @@ export function BundlePortalShell({ user, announcement, offlineNotice, popupAnno
             })}
           </nav>
 
-          {/* AMAK Support & Status Footer */}
+          {/* ABK Support & Status Footer */}
           <div className="mt-auto pt-3 space-y-2.5 border-t border-[#d9e3da] dark:border-[#2b4539]">
             <Link
               href="/admin/chat"
@@ -294,7 +294,7 @@ export function BundlePortalShell({ user, announcement, offlineNotice, popupAnno
                   <Headphones className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-semibold text-[#12251e] dark:text-[#f0f7f1]">AMAK Support</div>
+                  <div className="text-xs font-semibold text-[#12251e] dark:text-[#f0f7f1]">ABK Support</div>
                   <div className="text-[10px] text-[#496056] dark:text-[#a5bdb0]">24/7 Dispatch Desk</div>
                 </div>
               </div>
@@ -407,7 +407,7 @@ export function BundlePortalShell({ user, announcement, offlineNotice, popupAnno
                   <span>Sign Out</span>
                 </button>
                 <div className="pt-2 text-center text-[11px] text-[#496056] dark:text-[#a5bdb0]">
-                  AMAK Telecom Platform
+                  ABK Telecom Platform
                 </div>
               </div>
             </div>
@@ -433,7 +433,7 @@ export function BundlePortalShell({ user, announcement, offlineNotice, popupAnno
           <footer className="mt-10 border-t border-[#d9e3da] dark:border-[#2b4539] pt-4 text-xs text-[#496056] dark:text-[#a5bdb0] w-full max-w-7xl mx-auto">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <span>AMAK © {new Date().getFullYear()} · All Rights Reserved</span>
+                <span>ABK © {new Date().getFullYear()} · All Rights Reserved</span>
                 <span>·</span>
                 <Link href="/terms" target="_blank" className="hover:text-[#14634d] dark:hover:text-[#50c49a] transition-colors">
                   Terms

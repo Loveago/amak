@@ -163,7 +163,7 @@ export function DeveloperCredentials({
             </div>
             <p className="text-base font-bold text-[#12251e] dark:text-[#f0f7f1]">No API credentials generated yet</p>
             <p className="text-xs text-[#496056] dark:text-[#a5bdb0] max-w-sm mx-auto">
-              Create your first credential to authorize REST requests against the AMAK gateway.
+              Create your first credential to authorize REST requests against the ABK gateway.
             </p>
             <button
               onClick={() => setShowCreateModal(true)}

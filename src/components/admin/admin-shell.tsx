@@ -519,7 +519,7 @@ export function AdminShell({ user, children, allowedNavHrefs, announcement }: Ad
               <div className="flex items-center justify-between px-1 text-[10px] text-[#496056] dark:text-[#a5bdb0]">
                 <div className="flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#15803D] dark:bg-[#22C55E]" />
-                  <span>AMAK Core</span>
+                  <span>ABK Core</span>
                 </div>
                 <span className="font-mono">v2.0</span>
               </div>
@@ -539,7 +539,7 @@ export function AdminShell({ user, children, allowedNavHrefs, announcement }: Ad
             <footer className="mt-10 border-t border-[#d9e3da] dark:border-[#2b4539] pt-4 text-xs text-[#496056] dark:text-[#a5bdb0]">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                  <span>AMAK Admin © {new Date().getFullYear()} · All Rights Reserved</span>
+                  <span>ABK Admin © {new Date().getFullYear()} · All Rights Reserved</span>
                   <span>·</span>
                   <Link href="/terms" target="_blank" className="hover:text-[#14634d] dark:hover:text-[#50c49a] transition-colors">
                     Terms
@@ -555,7 +555,7 @@ export function AdminShell({ user, children, allowedNavHrefs, announcement }: Ad
                 </div>
                 <div className="flex items-center gap-2 text-[11px]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#15803D] dark:bg-[#22C55E]" />
-                  <span>AMAK Operations Desk</span>
+                  <span>ABK Operations Desk</span>
                 </div>
               </div>
             </footer>

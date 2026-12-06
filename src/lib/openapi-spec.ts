@@ -1,12 +1,12 @@
 export const openApiSpec = {
   openapi: "3.1.0",
   info: {
-    title: "AMAK Developer API Platform",
+    title: "ABK Developer API Platform",
     version: "1.0.0",
     description:
-      "Production-ready developer API for AMAK. Automate Ghanaian mobile data bundles (MTN, Telecel, AirtelTigo) directly from your applications, reseller stores, websites, and platforms.",
+      "Production-ready developer API for ABK. Automate Ghanaian mobile data bundles (MTN, Telecel, AirtelTigo) directly from your applications, reseller stores, websites, and platforms.",
     contact: {
-      name: "AMAK Developer Support",
+      name: "ABK Developer Support",
       url: "/",
     },
   },
@@ -203,7 +203,7 @@ export const openApiSpec = {
         type: "object",
         required: ["url"],
         properties: {
-          url: { type: "string", example: "https://your-domain.com/webhooks/AMAK" },
+          url: { type: "string", example: "https://your-domain.com/webhooks/ABK" },
           events: {
             type: "array",
             items: { type: "string" },
@@ -582,7 +582,7 @@ export const openApiSpec = {
             in: "path",
             required: true,
             schema: { type: "string" },
-            description: "The AMAK order ID, e.g. API-839201 or 839201",
+            description: "The ABK order ID, e.g. API-839201 or 839201",
           },
         ],
         responses: {
@@ -635,7 +635,7 @@ export const openApiSpec = {
     "/balance": {
       get: {
         summary: "Check Account Wallet Balance",
-        description: "Returns your current AMAK wallet balance in GHS.",
+        description: "Returns your current ABK wallet balance in GHS.",
         responses: {
           "200": {
             description: "Wallet balance amount",

@@ -554,7 +554,7 @@ export default async function DashboardPage() {
                   Need assistance?
                 </div>
                 <div className="text-[11px] text-[#496056] dark:text-[#a5bdb0]">
-                  Contact AMAK Support Desk
+                  Contact ABK Support Desk
                 </div>
               </div>
             </div>

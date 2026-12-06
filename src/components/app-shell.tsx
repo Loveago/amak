@@ -449,13 +449,13 @@ export function AppShell({
           {/* Sidebar Footer Support Card */}
           <div className="pt-6 border-t border-slate-200/70 dark:border-white/5 space-y-2 text-[11px] text-slate-500 dark:text-slate-400">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-700 dark:text-slate-300">AMAK</span>
+              <span className="font-bold text-slate-700 dark:text-slate-300">ABK</span>
               <span className="text-[10px] text-[#14634d] dark:text-[#50c49a] font-bold">v2.4</span>
             </div>
             {supportPhone && <p className="truncate">📞 {supportPhone}</p>}
             {supportTelegram && <p className="truncate">✈️ {supportTelegram}</p>}
             <div className="pt-2 border-t border-slate-200/40 dark:border-white/5">
-              <span>AMAK</span>
+              <span>ABK</span>
             </div>
           </div>
         </aside>
@@ -488,7 +488,7 @@ export function AppShell({
           <footer className="mt-12 border-t border-slate-200/70 dark:border-white/5 pt-5 text-xs text-slate-400">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl mx-auto">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <p>{footerText || "AMAK © 2026 · All Rights Reserved"}</p>
+                <p>{footerText || "ABK © 2026 · All Rights Reserved"}</p>
                 <span>·</span>
                 <Link href="/terms" target="_blank" className="hover:text-[#14634d] dark:hover:text-[#50c49a] transition-colors">
                   Terms
@@ -590,7 +590,7 @@ export function AppShell({
                 Sign Out
               </button>
               <div className="text-center">
-                <span>AMAK</span>
+                <span>ABK</span>
               </div>
             </div>
           </div>

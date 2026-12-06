@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Search, ShieldCheck, Store, Zap, Radio } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Storefront Directory | AMAK",
+  title: "Storefront Directory | ABK",
   description:
-    "Look up a verified AMAK merchant storefront to purchase instant MTN, Telecel, and AirtelTigo data bundles.",
+    "Look up a verified ABK merchant storefront to purchase instant MTN, Telecel, and AirtelTigo data bundles.",
   icons: {
     icon: [
       { url: "/store/icon.svg", type: "image/svg+xml" },
@@ -147,7 +147,7 @@ export default async function StorefrontIndexPage({
               Want to launch your own data storefront?
             </p>
             <p className="text-[11px] text-[#496056] dark:text-[#a5bdb0]">
-              Create a AMAK merchant account and start selling in minutes.
+              Create a ABK merchant account and start selling in minutes.
             </p>
           </div>
           <Link
@@ -164,7 +164,7 @@ export default async function StorefrontIndexPage({
       <footer className="mx-auto w-full max-w-2xl pt-6 border-t border-[#d9e3da] dark:border-[#2b4539] text-xs text-[#496056] dark:text-[#a5bdb0]">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <span className="font-medium">
-            AMAK Storefronts © {new Date().getFullYear()} · Powered by Crazy Tech Enterprise
+            ABK Storefronts © {new Date().getFullYear()} · Powered by Crazy Tech Enterprise
           </span>
           <div className="flex items-center gap-3">
             <Link href="/terms" className="hover:text-[#12251e] dark:hover:text-[#f0f7f1] transition-colors">

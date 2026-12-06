@@ -57,7 +57,7 @@ export async function GET(
     if (report.proofImage.startsWith("http://") || report.proofImage.startsWith("https://")) {
       try {
         const remoteRes = await fetch(report.proofImage, {
-          headers: { "User-Agent": "AMAK/1.0" },
+          headers: { "User-Agent": "ABK/1.0" },
         });
         if (remoteRes.ok) {
           const contentType = remoteRes.headers.get("content-type") || report.proofImageMime || "image/jpeg";

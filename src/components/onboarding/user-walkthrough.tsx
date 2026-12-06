@@ -250,13 +250,13 @@ export function UserWalkthrough({ userName }: { userName?: string }) {
 
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-md bg-[#14634d]/10 dark:bg-[#50c49a]/15 px-2.5 py-1 text-xs font-semibold text-[#14634d] dark:text-[#50c49a]">
-                <Zap className="h-3.5 w-3.5" /> Welcome to AMAK
+                <Zap className="h-3.5 w-3.5" /> Welcome to ABK
               </div>
               <h2 id="tour-heading" className="mt-2.5 text-2xl font-bold tracking-tight text-[#12251e] dark:text-[#f0f7f1]">
-                {userName ? `Welcome, ${userName}` : "Welcome to AMAK"}
+                {userName ? `Welcome, ${userName}` : "Welcome to ABK"}
               </h2>
               <p className="mt-2 text-sm text-[#496056] dark:text-[#a5bdb0] leading-relaxed">
-                AMAK makes it fast and reliable to dispatch bulk data bundles, top up your wallet, and track carrier deliveries in real time.
+                ABK makes it fast and reliable to dispatch bulk data bundles, top up your wallet, and track carrier deliveries in real time.
               </p>
             </div>
 

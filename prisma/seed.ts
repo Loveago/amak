@@ -6,9 +6,9 @@ const prisma = new PrismaClient();
 async function main() {
   const databaseUrl = new URL(process.env.DATABASE_URL || "");
   if (!["127.0.0.1", "localhost", "[::1]"].includes(databaseUrl.hostname)) {
-    throw new Error("The AMAK demo seed requires a local database.");
+    throw new Error("The ABK demo seed requires a local database.");
   }
-  console.log("Seeding local AMAK demo data...");
+  console.log("Seeding local ABK demo data...");
 
   // Password hashes
   const adminPassword = process.env.ADMIN_PASSWORD || "ChooseAStrongPassword123!";
@@ -52,8 +52,8 @@ async function main() {
     default_momo_number: "0240000000",
     reports_enabled: "true",
     report_not_received_window_hours: "24",
-    site_name: "AMAK",
-    site_announcement: "⚡ Welcome to AMAK! Instant automated telecom data dispatch across MTN, Telecel, and AirtelTigo.",
+    site_name: "ABK",
+    site_announcement: "⚡ Welcome to ABK! Instant automated telecom data dispatch across MTN, Telecel, and AirtelTigo.",
     support_whatsapp: "",
     support_phone: "",
     support_email: "",
@@ -275,7 +275,7 @@ async function main() {
       enabled: false,
       network: "MTN",
       momoNumber: "0244001122",
-      accountName: "AMAK HQ",
+      accountName: "ABK HQ",
       instructions: "Mobile Money claims are disabled in this demo.",
       minimumAmount: 1.0,
       maximumAmount: 5000.0,
@@ -308,7 +308,7 @@ async function main() {
   // 7. Storefront for Reseller
   const demoStore = {
     slug: "amak-demo",
-    name: "AMAK Demo Store",
+    name: "ABK Demo Store",
     description: "Browse sample MTN, Telecel and AT Ghana data bundles.",
     phone: null,
     whatsapp: null,

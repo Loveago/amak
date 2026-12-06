@@ -193,7 +193,7 @@ export function StoreChrome(props: StoreChromeProps) {
                 <h3 className="text-base font-bold text-[#12251e] dark:text-[#f0f7f1]">{name}</h3>
                 <span className="text-xs text-[#14634d] dark:text-[#50c49a] font-semibold flex items-center gap-1 justify-center sm:justify-start">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#15803D] dark:text-[#22C55E]" />
-                  Verified AMAK Merchant
+                  Verified ABK Merchant
                 </span>
               </div>
             </div>

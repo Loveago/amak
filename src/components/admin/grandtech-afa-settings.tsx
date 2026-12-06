@@ -88,7 +88,7 @@ export function GrandTechAfaSettings() {
       <div>
         <h3 id="grandtech-afa-heading" className="text-base font-semibold">GrandTech AFA</h3>
         <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-          Fetch the AFA pricing for your GrandTech account and choose the tier AMAK should use for paid registrations.
+          Fetch the AFA pricing for your GrandTech account and choose the tier ABK should use for paid registrations.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">

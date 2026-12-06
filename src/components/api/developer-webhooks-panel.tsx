@@ -173,7 +173,7 @@ export function DeveloperWebhooksPanel() {
                 </p>
               </div>
               <p className="mt-1 text-xs text-[#496056] dark:text-[#a5bdb0]">
-                Verify inbound dispatches with the <code className="font-mono text-[#14634d] dark:text-[#50c49a]">X-AMAK-Signature</code> HMAC SHA-256 header:
+                Verify inbound dispatches with the <code className="font-mono text-[#14634d] dark:text-[#50c49a]">X-ABK-Signature</code> HMAC SHA-256 header:
               </p>
               <div className="mt-3 flex items-center gap-3">
                 <code className="rounded-lg border border-[#d9e3da] dark:border-[#2b4539] bg-white dark:bg-[#101c18] px-4 py-2.5 font-mono text-xs font-bold text-[#14634d] dark:text-[#50c49a] select-all">

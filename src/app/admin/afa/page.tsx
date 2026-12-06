@@ -223,7 +223,7 @@ export default function AdminAfaPage() {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = `AMAK-afa-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.download = `ABK-afa-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
                 a.click();
                 URL.revokeObjectURL(url);
               }}

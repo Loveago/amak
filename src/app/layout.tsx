@@ -12,7 +12,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "AMAK — Telecom & Data Distribution",
+  title: "ABK — Telecom & Data Distribution",
   description:
     "Ghana's precision telecom and data bundle distribution platform for MTN, Telecel, and AirtelTigo.",
   icons: {

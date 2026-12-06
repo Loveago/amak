@@ -616,7 +616,7 @@ export async function verifyAndSettleStorefrontOrder(reference: string): Promise
 
 /**
  * Reconciles any unsettled storefront orders from the last `hoursBack` hours.
- * For each order without an underlying AMAK order, it queries Paystack.
+ * For each order without an underlying ABK order, it queries Paystack.
  * If the user paid, it settles the order and dispatches it for processing!
  * Also verifies and triggers auto-dispatch for any storefront orders whose
  * underlying order was created but remained undispatched in PENDING status.

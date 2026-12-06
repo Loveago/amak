@@ -177,7 +177,7 @@ function RegisterForm() {
         return;
       }
 
-      toast("Account created. Welcome to AMAK!", "success");
+      toast("Account created. Welcome to ABK!", "success");
       router.push("/dashboard");
       router.refresh();
     } catch {
@@ -190,7 +190,7 @@ function RegisterForm() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Start dispatching data bundles on AMAK"
+      subtitle="Start dispatching data bundles on ABK"
     >
       {/* Payment Redirecting Modal / Prompt */}
       {redirectingPayment && (

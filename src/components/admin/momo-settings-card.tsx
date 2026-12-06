@@ -194,7 +194,7 @@ export function MomoSettingsCard() {
               id="accountName"
               value={settings.accountName}
               onChange={(e) => setSettings({ ...settings, accountName: e.target.value })}
-              placeholder="AMAK"
+              placeholder="ABK"
               required
             />
           </div>

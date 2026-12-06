@@ -303,7 +303,7 @@ function verifyAmakWebhook(rawBody, signatureHeader, timestampHeader, secret) {
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold tracking-tight">AMAK Developer API Reference</h2>
+            <h2 className="text-xl font-bold tracking-tight">ABK Developer API Reference</h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               Complete reference for integrating automated mobile data fulfillment into your apps.
             </p>
@@ -827,9 +827,9 @@ function verifyAmakWebhook(rawBody, signatureHeader, timestampHeader, secret) {
         <h3 className="text-base font-bold">Webhook Security & Signature Verification</h3>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           Every webhook delivery includes an HMAC SHA-256 signature in the{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">X-AMAK-Signature</code>{" "}
+          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">X-ABK-Signature</code>{" "}
           header and a timestamp in{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">X-AMAK-Timestamp</code>.
+          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800">X-ABK-Timestamp</code>.
           Compute the HMAC of <code className="font-mono text-xs">{`\${timestamp}.\${rawBody}`}</code> using your webhook secret to verify authenticity.
         </p>
 

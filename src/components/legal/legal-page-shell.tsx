@@ -288,7 +288,7 @@ export function LegalPageShell({
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="font-semibold text-[#12251e] dark:text-[#f0f7f1]">
-              AMAK © 2026
+              ABK © 2026
             </span>
             <span>·</span>
             <span>Powered by Crazy Tech Enterprise</span>

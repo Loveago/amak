@@ -30,7 +30,7 @@ export async function getBrevoConfig(): Promise<BrevoConfig> {
   const dbSenderName = (await getSetting("brevo_sender_name")).trim();
   const envSenderName = process.env.BREVO_SENDER_NAME?.trim();
   const siteName = (await getSetting("site_name")).trim();
-  const senderName = dbSenderName || envSenderName || siteName || "AMAK";
+  const senderName = dbSenderName || envSenderName || siteName || "ABK";
 
   return { apiKey, senderEmail, senderName };
 }
@@ -130,7 +130,7 @@ export async function sendPasswordResetEmail(
   resetUrl: string,
   expiryMinutes = 60
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
-  const brandName = (await getSetting("site_name", "AMAK")).trim() || "AMAK";
+  const brandName = (await getSetting("site_name", "ABK")).trim() || "ABK";
   const subject = `Reset your ${brandName} password`;
 
   const html = `
@@ -215,7 +215,7 @@ export async function sendLoginOtpEmail(
   otpCode: string,
   expiryMinutes = 10
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
-  const brandName = (await getSetting("site_name", "AMAK")).trim() || "AMAK";
+  const brandName = (await getSetting("site_name", "ABK")).trim() || "ABK";
   const subject = `${otpCode} is your ${brandName} verification code`;
   const formattedOtp = otpCode.split("").join(" ");
 
@@ -301,48 +301,48 @@ export async function sendApiApprovalEmail(userEmail: string, userName: string, 
 
   await sendEmail({
     to: userEmail,
-    subject: "Your AMAK API Access Has Been Approved!",
-    text: `Hello ${userName},\n\nCongratulations! Your developer API access application for "${businessName}" has been approved by the AMAK admin team.\n\nYou can now log in to your developer dashboard, generate production API credentials (ck_live_...), configure your webhooks, and start submitting live automated data orders.\n\nDashboard: ${appUrl}/dashboard/api?tab=credentials\nDocs: ${appUrl}/dashboard/api?tab=docs\n\nBest regards,\nThe AMAK Team`,
+    subject: "Your ABK API Access Has Been Approved!",
+    text: `Hello ${userName},\n\nCongratulations! Your developer API access application for "${businessName}" has been approved by the ABK admin team.\n\nYou can now log in to your developer dashboard, generate production API credentials (ck_live_...), configure your webhooks, and start submitting live automated data orders.\n\nDashboard: ${appUrl}/dashboard/api?tab=credentials\nDocs: ${appUrl}/dashboard/api?tab=docs\n\nBest regards,\nThe ABK Team`,
   });
 }
 
 export async function sendApiRejectionEmail(userEmail: string, userName: string, businessName: string, reason?: string): Promise<void> {
   await sendEmail({
     to: userEmail,
-    subject: "AMAK API Application Update",
-    text: `Hello ${userName},\n\nThank you for your interest in the AMAK Developer API. After reviewing your application for "${businessName}", we are unable to approve production access at this time.\n\n${reason ? `Reason: ${reason}\n\n` : ""}You may update your business details and re-apply from your dashboard.\n\nBest regards,\nThe AMAK Team`,
+    subject: "ABK API Application Update",
+    text: `Hello ${userName},\n\nThank you for your interest in the ABK Developer API. After reviewing your application for "${businessName}", we are unable to approve production access at this time.\n\n${reason ? `Reason: ${reason}\n\n` : ""}You may update your business details and re-apply from your dashboard.\n\nBest regards,\nThe ABK Team`,
   });
 }
 
 export async function sendApiSuspensionEmail(userEmail: string, userName: string, businessName: string, reason?: string): Promise<void> {
   await sendEmail({
     to: userEmail,
-    subject: "Notice: AMAK API Access Suspended",
-    text: `Hello ${userName},\n\nPlease be advised that API access for "${businessName}" has been temporarily suspended.\n\n${reason ? `Details: ${reason}\n\n` : ""}If you believe this was in error, please reach out to our support team.\n\nBest regards,\nThe AMAK Team`,
+    subject: "Notice: ABK API Access Suspended",
+    text: `Hello ${userName},\n\nPlease be advised that API access for "${businessName}" has been temporarily suspended.\n\n${reason ? `Details: ${reason}\n\n` : ""}If you believe this was in error, please reach out to our support team.\n\nBest regards,\nThe ABK Team`,
   });
 }
 
 export async function sendCredentialCreatedEmail(userEmail: string, userName: string, credentialName: string, keyPrefix: string, env: string): Promise<void> {
   await sendEmail({
     to: userEmail,
-    subject: `New AMAK API Key Generated: ${credentialName}`,
-    text: `Hello ${userName},\n\nA new ${env} API credential "${credentialName}" (${keyPrefix}...) was generated on your account.\n\nIf you did not perform this action, please revoke the key immediately from your Developer Dashboard.\n\nBest regards,\nThe AMAK Team`,
+    subject: `New ABK API Key Generated: ${credentialName}`,
+    text: `Hello ${userName},\n\nA new ${env} API credential "${credentialName}" (${keyPrefix}...) was generated on your account.\n\nIf you did not perform this action, please revoke the key immediately from your Developer Dashboard.\n\nBest regards,\nThe ABK Team`,
   });
 }
 
 export async function sendCredentialRevokedEmail(userEmail: string, userName: string, credentialName: string, keyPrefix: string): Promise<void> {
   await sendEmail({
     to: userEmail,
-    subject: `AMAK API Key Revoked: ${credentialName}`,
-    text: `Hello ${userName},\n\nThe API key "${credentialName}" (${keyPrefix}...) on your account has been revoked and can no longer make API requests.\n\nBest regards,\nThe AMAK Team`,
+    subject: `ABK API Key Revoked: ${credentialName}`,
+    text: `Hello ${userName},\n\nThe API key "${credentialName}" (${keyPrefix}...) on your account has been revoked and can no longer make API requests.\n\nBest regards,\nThe ABK Team`,
   });
 }
 
 export async function sendWebhookFailureEmail(userEmail: string, webhookUrl: string, errorDetail: string): Promise<void> {
   await sendEmail({
     to: userEmail,
-    subject: "Alert: AMAK Webhook Delivery Failures",
-    text: `Hello,\n\nWe detected multiple consecutive delivery failures when dispatching order status webhooks to your endpoint:\n\n${webhookUrl}\n\nLast error: ${errorDetail}\n\nPlease check that your server is online, reachable, and responds with an HTTP 2xx status within 10 seconds.\n\nBest regards,\nThe AMAK Team`,
+    subject: "Alert: ABK Webhook Delivery Failures",
+    text: `Hello,\n\nWe detected multiple consecutive delivery failures when dispatching order status webhooks to your endpoint:\n\n${webhookUrl}\n\nLast error: ${errorDetail}\n\nPlease check that your server is online, reachable, and responds with an HTTP 2xx status within 10 seconds.\n\nBest regards,\nThe ABK Team`,
   });
 }
 
@@ -355,8 +355,8 @@ export async function sendClaimSuccessEmail(
 ): Promise<void> {
   await sendEmail({
     to: userEmail,
-    subject: "Your AMAK Wallet Top-Up Was Successful",
-    text: `Hello ${userName},\n\nYour GHS ${amount.toFixed(2)} Mobile Money payment has been successfully added to your AMAK wallet.\n\nTransaction Reference: ${reference}\nNetwork: ${network}\n\nBest regards,\nThe AMAK Team`,
+    subject: "Your ABK Wallet Top-Up Was Successful",
+    text: `Hello ${userName},\n\nYour GHS ${amount.toFixed(2)} Mobile Money payment has been successfully added to your ABK wallet.\n\nTransaction Reference: ${reference}\nNetwork: ${network}\n\nBest regards,\nThe ABK Team`,
   });
 }
 
@@ -368,7 +368,7 @@ export async function sendClaimRejectedEmail(
 ): Promise<void> {
   await sendEmail({
     to: userEmail,
-    subject: "AMAK Mobile Money Claim Update",
-    text: `Hello ${userName},\n\nYour claim for Mobile Money transaction ${reference} could not be processed.\n\nReason: ${reason}\n\nIf you need assistance, please verify your transaction details or contact AMAK support.\n\nBest regards,\nThe AMAK Team`,
+    subject: "ABK Mobile Money Claim Update",
+    text: `Hello ${userName},\n\nYour claim for Mobile Money transaction ${reference} could not be processed.\n\nReason: ${reason}\n\nIf you need assistance, please verify your transaction details or contact ABK support.\n\nBest regards,\nThe ABK Team`,
   });
 }

@@ -18,7 +18,7 @@ export async function generateMetadata({
     select: { name: true, description: true, logoUrl: true },
   });
 
-  const title = storefront?.name ? `${storefront.name} · Reliable Bundles` : "AMAK Storefront";
+  const title = storefront?.name ? `${storefront.name} · Reliable Bundles` : "ABK Storefront";
   const description = storefront?.description || "Reliable automated telecom data bundles delivered directly to your SIM.";
 
   return {
@@ -34,7 +34,7 @@ export async function generateMetadata({
             : "/icon.png",
           width: 512,
           height: 512,
-          alt: storefront?.name || "AMAK Storefront",
+          alt: storefront?.name || "ABK Storefront",
         },
       ],
     },

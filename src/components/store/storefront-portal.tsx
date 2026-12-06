@@ -410,7 +410,7 @@ export function StorefrontPortal({
     }
   };
 
-  const storeTitle = storefront.name || "AMAK Store";
+  const storeTitle = storefront.name || "ABK Store";
 
   return (
     <div className="min-h-screen bg-[#f4f7f2] dark:bg-[#101c18] text-[#12251e] dark:text-[#f0f7f1] font-sans pb-16">
