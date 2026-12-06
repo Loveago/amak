@@ -60,6 +60,8 @@ export function AuthShell({
             <Link href="/refund-policy" className="hover:underline">Refunds</Link>
             <Link href="/privacy" className="hover:underline">Privacy</Link>
             <Link href="/store" className="hover:underline lg:hidden">Storefronts</Link>
+            <span>·</span>
+            <span>Powered by Crazy Tech Enterprise</span>
           </footer>
         </section>
       </div>

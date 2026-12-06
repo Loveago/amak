@@ -291,7 +291,7 @@ export function LegalPageShell({
               AMAK © 2026
             </span>
             <span>·</span>
-            <span>AMAK</span>
+            <span>Powered by Crazy Tech Enterprise</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs">

@@ -225,7 +225,7 @@ export function StoreChrome(props: StoreChromeProps) {
                 {name} © {new Date().getFullYear()} · All Rights Reserved
               </p>
               <span>·</span>
-              <span>AMAK</span>
+              <span>Powered by Crazy Tech Enterprise</span>
             </div>
             <div className="flex items-center gap-3">
               <Link

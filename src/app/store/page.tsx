@@ -164,7 +164,7 @@ export default async function StorefrontIndexPage({
       <footer className="mx-auto w-full max-w-2xl pt-6 border-t border-[#d9e3da] dark:border-[#2b4539] text-xs text-[#496056] dark:text-[#a5bdb0]">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <span className="font-medium">
-            AMAK Storefronts © {new Date().getFullYear()}
+            AMAK Storefronts © {new Date().getFullYear()} · Powered by Crazy Tech Enterprise
           </span>
           <div className="flex items-center gap-3">
             <Link href="/terms" className="hover:text-[#12251e] dark:hover:text-[#f0f7f1] transition-colors">

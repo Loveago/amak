@@ -448,7 +448,7 @@ export function BundlePortalShell({ user, announcement, offlineNotice, popupAnno
                 </Link>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[11px]">
-                <span>AMAK</span>
+                <span>Powered by Crazy Tech Enterprise</span>
                 <span>·</span>
                 <div className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#15803D] dark:bg-[#22C55E]" />

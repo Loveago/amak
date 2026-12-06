@@ -502,7 +502,7 @@ export function AppShell({
                   Privacy
                 </Link>
               </div>
-              <span>AMAK</span>
+              <span>Powered by Crazy Tech Enterprise</span>
             </div>
           </footer>
         </main>
