@@ -137,34 +137,41 @@ async function main() {
 
   // 3. Data Packages Catalog
   const packagesData = [
-    // MTN
-    { network: "MTN", name: "MTN 1GB Non-Expiry", gbAmount: 1, retailPriceGHS: 10.0, sortOrder: 1 },
-    { network: "MTN", name: "MTN 2GB Non-Expiry", gbAmount: 2, retailPriceGHS: 20.0, sortOrder: 2 },
-    { network: "MTN", name: "MTN 3GB Non-Expiry", gbAmount: 3, retailPriceGHS: 30.0, sortOrder: 3 },
-    { network: "MTN", name: "MTN 5GB Non-Expiry", gbAmount: 5, retailPriceGHS: 50.0, sortOrder: 4 },
-    { network: "MTN", name: "MTN 10GB Non-Expiry", gbAmount: 10, retailPriceGHS: 85.0, sortOrder: 5 },
-    { network: "MTN", name: "MTN 20GB Non-Expiry", gbAmount: 20, retailPriceGHS: 165.0, sortOrder: 6 },
-    { network: "MTN", name: "MTN 50GB Non-Expiry", gbAmount: 50, retailPriceGHS: 400.0, sortOrder: 7 },
-    { network: "MTN", name: "MTN 100GB Non-Expiry", gbAmount: 100, retailPriceGHS: 780.0, sortOrder: 8 },
+    // MTN (14)
+    { network: "MTN", name: "MTN 1GB", gbAmount: 1, retailPriceGHS: 4.0, sortOrder: 1 },
+    { network: "MTN", name: "MTN 2GB", gbAmount: 2, retailPriceGHS: 8.0, sortOrder: 2 },
+    { network: "MTN", name: "MTN 3GB", gbAmount: 3, retailPriceGHS: 12.0, sortOrder: 3 },
+    { network: "MTN", name: "MTN 4GB", gbAmount: 4, retailPriceGHS: 16.0, sortOrder: 4 },
+    { network: "MTN", name: "MTN 5GB", gbAmount: 5, retailPriceGHS: 20.0, sortOrder: 5 },
+    { network: "MTN", name: "MTN 6GB", gbAmount: 6, retailPriceGHS: 24.0, sortOrder: 6 },
+    { network: "MTN", name: "MTN 7GB", gbAmount: 7, retailPriceGHS: 28.0, sortOrder: 7 },
+    { network: "MTN", name: "MTN 8GB", gbAmount: 8, retailPriceGHS: 32.0, sortOrder: 8 },
+    { network: "MTN", name: "MTN 10GB", gbAmount: 10, retailPriceGHS: 40.0, sortOrder: 9 },
+    { network: "MTN", name: "MTN 12GB", gbAmount: 12, retailPriceGHS: 48.0, sortOrder: 10 },
+    { network: "MTN", name: "MTN 15GB", gbAmount: 15, retailPriceGHS: 60.0, sortOrder: 11 },
+    { network: "MTN", name: "MTN 20GB", gbAmount: 20, retailPriceGHS: 80.0, sortOrder: 12 },
+    { network: "MTN", name: "MTN 30GB", gbAmount: 30, retailPriceGHS: 120.0, sortOrder: 13 },
+    { network: "MTN", name: "MTN 50GB", gbAmount: 50, retailPriceGHS: 198.0, sortOrder: 14 },
 
-    // TELECEL
-    { network: "TELECEL", name: "Telecel 1GB 30-Day", gbAmount: 1, retailPriceGHS: 9.5, sortOrder: 1 },
-    { network: "TELECEL", name: "Telecel 2GB 30-Day", gbAmount: 2, retailPriceGHS: 18.5, sortOrder: 2 },
-    { network: "TELECEL", name: "Telecel 5GB 30-Day", gbAmount: 5, retailPriceGHS: 45.0, sortOrder: 3 },
-    { network: "TELECEL", name: "Telecel 10GB 30-Day", gbAmount: 10, retailPriceGHS: 80.0, sortOrder: 4 },
-    { network: "TELECEL", name: "Telecel 20GB 30-Day", gbAmount: 20, retailPriceGHS: 155.0, sortOrder: 5 },
+    // TELECEL (7)
+    { network: "TELECEL", name: "Telecel 10GB", gbAmount: 10, retailPriceGHS: 36.0, sortOrder: 1 },
+    { network: "TELECEL", name: "TELECEL 15GB", gbAmount: 15, retailPriceGHS: 55.0, sortOrder: 2 },
+    { network: "TELECEL", name: "Telecel 20GB", gbAmount: 20, retailPriceGHS: 69.0, sortOrder: 3 },
+    { network: "TELECEL", name: "TELECEL 25GB", gbAmount: 25, retailPriceGHS: 89.0, sortOrder: 4 },
+    { network: "TELECEL", name: "TELECEL 30GB", gbAmount: 30, retailPriceGHS: 105.0, sortOrder: 5 },
+    { network: "TELECEL", name: "TELECEL 40GB", gbAmount: 40, retailPriceGHS: 139.0, sortOrder: 6 },
+    { network: "TELECEL", name: "TELECEL 50GB", gbAmount: 50, retailPriceGHS: 174.0, sortOrder: 7 },
 
-    // AIRTELTIGO
-    { network: "AIRTELTIGO", name: "AirtelTigo 1GB iShare", gbAmount: 1, retailPriceGHS: 8.0, sortOrder: 1 },
-    { network: "AIRTELTIGO", name: "AirtelTigo 2GB iShare", gbAmount: 2, retailPriceGHS: 16.0, sortOrder: 2 },
-    { network: "AIRTELTIGO", name: "AirtelTigo 5GB iShare", gbAmount: 5, retailPriceGHS: 38.0, sortOrder: 3 },
-    { network: "AIRTELTIGO", name: "AirtelTigo 10GB iShare", gbAmount: 10, retailPriceGHS: 72.0, sortOrder: 4 },
-    { network: "AIRTELTIGO", name: "AirtelTigo 20GB iShare", gbAmount: 20, retailPriceGHS: 140.0, sortOrder: 5 },
-
-    // AIRTELTIGO_BIGTIME
-    { network: "AIRTELTIGO_BIGTIME", name: "AirtelTigo 10GB BigTime", gbAmount: 10, retailPriceGHS: 75.0, sortOrder: 1 },
-    { network: "AIRTELTIGO_BIGTIME", name: "AirtelTigo 25GB BigTime", gbAmount: 25, retailPriceGHS: 175.0, sortOrder: 2 },
-    { network: "AIRTELTIGO_BIGTIME", name: "AirtelTigo 50GB BigTime", gbAmount: 50, retailPriceGHS: 340.0, sortOrder: 3 },
+    // AIRTELTIGO (9)
+    { network: "AIRTELTIGO", name: "AirtelTigo 1GB", gbAmount: 1, retailPriceGHS: 4.0, sortOrder: 1 },
+    { network: "AIRTELTIGO", name: "AirtelTigo 2GB", gbAmount: 2, retailPriceGHS: 8.0, sortOrder: 2 },
+    { network: "AIRTELTIGO", name: "AirtelTigo 3GB", gbAmount: 3, retailPriceGHS: 12.0, sortOrder: 3 },
+    { network: "AIRTELTIGO", name: "AirtelTigo 4GB", gbAmount: 4, retailPriceGHS: 16.0, sortOrder: 4 },
+    { network: "AIRTELTIGO", name: "AirtelTigo 5GB", gbAmount: 5, retailPriceGHS: 20.0, sortOrder: 5 },
+    { network: "AIRTELTIGO", name: "AIRTELTIGO 6GB", gbAmount: 6, retailPriceGHS: 24.0, sortOrder: 6 },
+    { network: "AIRTELTIGO", name: "AIRTELTIGO 8GB", gbAmount: 8, retailPriceGHS: 31.5, sortOrder: 7 },
+    { network: "AIRTELTIGO", name: "AIRTELTIGO 10GB", gbAmount: 10, retailPriceGHS: 38.5, sortOrder: 8 },
+    { network: "AIRTELTIGO", name: "AIRTELTIGO 15GB", gbAmount: 15, retailPriceGHS: 58.0, sortOrder: 9 },
   ];
 
   for (const pkg of packagesData) {
