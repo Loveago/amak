@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-50: #ecf8f1;
+  --color-brand-100: #d5f1e2;
+  --color-brand-200: #bce8d2;
+  --color-brand-300: #a5dec6;
+  --color-brand-400: #79d4b0;
+  --color-brand-500: #50c49a;
+  --color-brand-600: #14634d;
+  --color-brand-700: #104c3c;
+  --color-brand-800: #133e33;
+  --color-brand-900: #102c24;
+  --color-brand-950: #0f172a;
+
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+
+  --font-sans: "Avenir Next", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --animate-marquee: marquee 26s linear infinite;
+}
+
+:root {
+  --bg-canvas: #f4f7f2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #e8eee7;
+  --border-hairline: #d9e3da;
+  --ink-primary: #12251e;
+  --ink-secondary: #496056;
+  --brand-primary: #14634d;
+  --brand-accent: #D97706;
+}
+
+.dark {
+  --bg-canvas: #101c18;
+  --bg-surface: #172821;
+  --bg-subtle: #1d342a;
+  --border-hairline: #2b4539;
+  --ink-primary: #f0f7f1;
+  --ink-secondary: #a5bdb0;
+  --brand-primary: #50c49a;
+  --brand-accent: #F59E0B;
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes banner-slide-fade {
+  0% {
+    transform: translate3d(100vw, 0, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.banner-container {
+  contain: paint layout;
+  isolation: isolate;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.animate-banner-slide {
+  display: inline-block;
+  white-space: nowrap;
+  animation: banner-slide-fade 22s linear infinite;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  will-change: transform;
+}
+
+.animate-banner-slide:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-banner-slide {
+    animation: none;
+  }
+}
+
+html.dark, .dark {
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    border-color: #d9e3da;
+  }
+  :where(.dark, .dark *) * {
+    border-color: #2b4539;
+  }
+  body {
+    background-color: #f4f7f2;
+    color: #12251e;
+    font-family: var(--font-sans);
+  }
+  :where(.dark, .dark *) body {
+    background-color: #101c18;
+    color: #f0f7f1;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  input, textarea, select {
+    color: #12251e;
+    caret-color: #14634d;
+  }
+  :is(.dark, .dark *) input,
+  :is(.dark, .dark *) textarea,
+  :is(.dark, .dark *) select,
+  html.dark input,
+  html.dark textarea,
+  html.dark select {
+    color: #f0f7f1;
+    caret-color: #50c49a;
+  }
+  ::placeholder {
+    color: #8A909B;
+  }
+  :is(.dark, .dark *) ::placeholder,
+  html.dark ::placeholder {
+    color: #6B7280;
+  }
+
+  /* Autofill styling so browser defaults don't hide typed/filled text in dark mode */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-text-fill-color: #12251e !important;
+    caret-color: #12251e !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+  :is(.dark, .dark *) input:-webkit-autofill,
+  :is(.dark, .dark *) input:-webkit-autofill:hover,
+  :is(.dark, .dark *) input:-webkit-autofill:focus,
+  :is(.dark, .dark *) textarea:-webkit-autofill,
+  :is(.dark, .dark *) textarea:-webkit-autofill:hover,
+  :is(.dark, .dark *) textarea:-webkit-autofill:focus,
+  :is(.dark, .dark *) select:-webkit-autofill,
+  :is(.dark, .dark *) select:-webkit-autofill:hover,
+  :is(.dark, .dark *) select:-webkit-autofill:focus,
+  html.dark input:-webkit-autofill,
+  html.dark input:-webkit-autofill:hover,
+  html.dark input:-webkit-autofill:focus,
+  html.dark textarea:-webkit-autofill,
+  html.dark textarea:-webkit-autofill:hover,
+  html.dark textarea:-webkit-autofill:focus,
+  html.dark select:-webkit-autofill,
+  html.dark select:-webkit-autofill:hover,
+  html.dark select:-webkit-autofill:focus {
+    -webkit-text-fill-color: #f0f7f1 !important;
+    caret-color: #50c49a !important;
+    -webkit-box-shadow: 0 0 0px 1000px #172821 inset !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+  ::selection {
+    background-color: #d5f1e2;
+    color: #133e33;
+  }
+  :where(.dark, .dark *) ::selection {
+    background-color: rgba(29, 78, 216, 0.45);
+    color: #ecf8f1;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Telecom Network Carousel & Carrier Nodes
+ * ------------------------------------------------------------------------- */
+@keyframes wheel-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wheel-rotate-rev {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+.wheel-spin {
+  animation: wheel-rotate 28s linear infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+.wheel-counter {
+  animation: wheel-rotate-rev 28s linear infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+.wheel-wrap:hover .wheel-spin,
+.wheel-wrap:hover .wheel-counter,
+.wheel-wrap:focus-within .wheel-spin,
+.wheel-wrap:focus-within .wheel-counter {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel-spin,
+  .wheel-counter {
+    animation: none;
+  }
+}

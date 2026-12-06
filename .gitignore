@@ -25,3 +25,16 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local Next.js and database files
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+prisma/*.db*
+
+# API route directories named logs
+!/src/app/api/admin/api/logs/
+!/src/app/api/developer/logs/
+
+# Local VPS export
+vps_users_balances.csv

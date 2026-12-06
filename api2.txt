@@ -11,7 +11,7 @@ orderId
 string
 The unique identifier of the order
 Example Request
-curl -X GET https://grandapi.duckdns.org/api/orders/ord_123456789 \
+curl -X GET https://backend.grandtechub.cloud/api/orders/ord_123456789 \
   -H "X-API-Key: YOUR_API_KEY"
 Response
 {
@@ -70,7 +70,7 @@ type
 string
 Bundle type (EXPIRING, NON_EXPIRING)
 Example Request
-curl -X GET "https://grandapi.duckdns.org/api/packages?network=MTN&type=EXPIRING" \
+curl -X GET "https://backend.grandtechub.cloud/api/packages?network=MTN&type=EXPIRING" \
   -H "X-API-Key: YOUR_API_KEY"
 Response
 {
@@ -151,7 +151,7 @@ callback
 string
 Webhook URL for order status updates (optional)
 Example Request
-curl -X POST https://grandapi.duckdns.org/api/orders \
+curl -X POST https://backend.grandtechub.cloud/api/orders \
   -H "X-API-Key: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -226,7 +226,7 @@ status
 string
 Filter by status (PENDING|PROCESSING|COMPLETED|FAILED)
 Example Request
-curl -X GET "https://grandapi.duckdns.org/api/orders?page=1&limit=10&status=COMPLETED" \
+curl -X GET "https://backend.grandtechub.cloud/api/orders?page=1&limit=10&status=COMPLETED" \
   -H "X-API-Key: YOUR_API_KEY"
 Response
 {
@@ -284,7 +284,7 @@ Check Balance
 Retrieve the current balance of your account.
 
 Example Request
-curl -X GET https://grandapi.duckdns.org/api/balance \
+curl -X GET https://backend.grandtechub.cloud/api/balance \
   -H "X-API-Key: YOUR_API_KEY"
 Response
 {
@@ -330,7 +330,7 @@ orderId
 string
 The unique identifier of the order
 Example Request
-curl -X GET https://grandapi.duckdns.org/api/orders/ord_123456789 \
+curl -X GET https://backend.grandtechub.cloud/api/orders/ord_123456789 \
   -H "X-API-Key: YOUR_API_KEY"
 Response
 {

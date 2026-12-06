@@ -1,0 +1,469 @@
+import { randomUUID } from "node:crypto";
+import { prisma } from "../prisma";
+import { changeOrderStatus } from "../orders";
+import { normalizeGhanaPhoneNumber } from "@/lib/phone-utils";
+import { recordOrderApiLog } from "../order-api-logs";
+import {
+  ElitnutClient, ElitnutHttpError, ELITNUT_BASE_URL, ELITNUT_POLL_INTERVAL_SECONDS,
+  elitnutNetwork, elitnutTransactionStatus, type ElitnutTransaction,
+} from "./elitnut";
+import type { ProviderRoutingConfig, ProviderType, ProviderDispatchResult, ElitnutConfig } from "./types";
+
+/**
+ * Standard Ghanaian network keys supported in routing
+ */
+export const SUPPORTED_ROUTING_NETWORKS = [
+  "MTN",
+  "MTN_XPRESS",
+  "TELECEL",
+  "AIRTELTIGO_ISHARE",
+  "AIRTELTIGO_BIGTIME",
+] as const;
+
+/**
+ * Reads provider routing configuration from system settings
+ */
+export async function getProviderRoutingConfig(): Promise<ProviderRoutingConfig> {
+  const settings = await prisma.systemSetting.findMany();
+  const map = new Map<string, string>();
+  for (const s of settings) map.set(s.key, s.value);
+
+  const getVal = (key: string, fallback = "") => map.get(key) ?? fallback;
+
+  const networkRoutes: Record<string, ProviderType> = {};
+  for (const net of SUPPORTED_ROUTING_NETWORKS) {
+    const rawVal = getVal(`provider_route_${net}`, "ELITNUT");
+    if (rawVal === "MANUAL") {
+      networkRoutes[net] = "MANUAL";
+    } else {
+      networkRoutes[net] = "ELITNUT";
+    }
+  }
+
+  // Also include any dynamically saved routes for custom categories
+  for (const [key, val] of map.entries()) {
+    if (key.startsWith("provider_route_")) {
+      const net = key.replace("provider_route_", "").toUpperCase();
+      if (!networkRoutes[net]) {
+        networkRoutes[net] = val === "MANUAL" ? "MANUAL" : "ELITNUT";
+      }
+    }
+  }
+
+  const rawDefault = getVal("provider_routing_default", "ELITNUT") as ProviderType;
+  const defaultProvider = rawDefault === "MANUAL" ? "MANUAL" : "ELITNUT";
+
+  return {
+    enabled: getVal("provider_routing_enabled", "true") === "true",
+    defaultProvider,
+    autoDispatch: getVal("provider_routing_auto_dispatch", "true") === "true",
+    networkRoutes,
+    elitnut: {
+      enabled: getVal("elitnut_enabled", "true") === "true",
+      apiKey: (getVal("elitnut_api_key").trim() || process.env.ELITNUT_API_KEY || "").trim(),
+    },
+  };
+}
+
+/**
+ * Check if Elitnut integration is configured with an active API key
+ */
+export function isElitnutActive(elitnut: ElitnutConfig): boolean {
+  return elitnut.enabled && Boolean(elitnut.apiKey && elitnut.apiKey.trim().length > 0);
+}
+
+/**
+ * Determines whether auto-dispatch should trigger on order creation.
+ * If provider routing master switch is disabled, returns false.
+ */
+export function shouldAutoDispatch(config: ProviderRoutingConfig): boolean {
+  if (!config.enabled) {
+    return false;
+  }
+  return config.autoDispatch || isElitnutActive(config.elitnut);
+}
+
+/**
+ * Determine which provider serves a given network
+ */
+export async function getProviderForNetwork(
+  network: string,
+  packageNameOrType?: string | null
+): Promise<ProviderType> {
+  const config = await getProviderRoutingConfig();
+
+  // If general provider routing is disabled, all orders remain strictly MANUAL
+  if (!config.enabled) {
+    return "MANUAL";
+  }
+
+  const net = (network || "").trim().toUpperCase();
+  const sub = (packageNameOrType || "").trim().toUpperCase();
+
+  // 1. Check for specific subtype matching
+  if (net === "MTN" && (sub.includes("XPRESS") || net.includes("XPRESS"))) {
+    if (config.networkRoutes["MTN_XPRESS"]) return config.networkRoutes["MTN_XPRESS"];
+  }
+
+  if (
+    net === "AIRTELTIGO_BIGTIME" ||
+    net === "AT_BIGTIME" ||
+    net.includes("BIGTIME") ||
+    sub.includes("BIGTIME") ||
+    sub.includes("BIG TIME")
+  ) {
+    if (config.networkRoutes["AIRTELTIGO_BIGTIME"]) {
+      return config.networkRoutes["AIRTELTIGO_BIGTIME"];
+    }
+  }
+
+  if (
+    net === "AIRTELTIGO_ISHARE" ||
+    net === "AT_ISHARE" ||
+    net.includes("ISHARE") ||
+    sub.includes("ISHARE") ||
+    sub.includes("I-SHARE")
+  ) {
+    if (config.networkRoutes["AIRTELTIGO_ISHARE"]) {
+      return config.networkRoutes["AIRTELTIGO_ISHARE"];
+    }
+  }
+
+  if (net === "AIRTELTIGO" || net === "AT") {
+    if (config.networkRoutes["AIRTELTIGO"]) return config.networkRoutes["AIRTELTIGO"];
+    if (config.networkRoutes["AIRTELTIGO_ISHARE"]) return config.networkRoutes["AIRTELTIGO_ISHARE"];
+    if (config.networkRoutes["AIRTELTIGO_BIGTIME"]) return config.networkRoutes["AIRTELTIGO_BIGTIME"];
+  }
+
+  // 2. Direct network key match
+  if (config.networkRoutes[net]) {
+    return config.networkRoutes[net];
+  }
+
+  // 3. Normalized prefix fallback
+  for (const base of ["MTN", "TELECEL"]) {
+    if (net.startsWith(base) && config.networkRoutes[base]) {
+      return config.networkRoutes[base];
+    }
+  }
+
+  // 4. Configured default provider fallback
+  if (config.defaultProvider && config.defaultProvider !== "MANUAL") {
+    return config.defaultProvider;
+  }
+
+  // 5. Fallback: If Elitnut is active, return ELITNUT; else MANUAL
+  if (isElitnutActive(config.elitnut)) {
+    return "ELITNUT";
+  }
+
+  return "MANUAL";
+}
+
+/**
+ * Dispatch an individual order to its assigned API provider
+ */
+export async function dispatchOrder(
+  orderId: number,
+  options: { force?: boolean } = {}
+): Promise<ProviderDispatchResult> {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { dataPackage: true },
+  });
+
+  if (!order) {
+    return { success: false, provider: "MANUAL", error: "Order not found" };
+  }
+
+  if (order.status !== "PENDING" && !options.force) {
+    return {
+      success: true,
+      provider: "MANUAL",
+      status: order.status,
+      error: `Order is already in ${order.status} status`,
+    };
+  }
+
+  // Sandbox test orders must NEVER be sent to live network providers
+  if (order.isSandbox) {
+    return {
+      success: true,
+      provider: "MANUAL",
+      status: order.status,
+      error: "Sandbox test order is isolated from live provider routing.",
+    };
+  }
+
+  if (order.providerReference) {
+    return {
+      success: true,
+      provider: order.providerReference.startsWith("ELITNUT:") ? "ELITNUT" : "MANUAL",
+      status: order.status,
+      error: `Order already dispatched to provider (${order.providerReference})`,
+    };
+  }
+
+  const config = await getProviderRoutingConfig();
+
+  // If master routing switch is disabled, enforce strict manual export mode
+  if (!config.enabled) {
+    return {
+      success: true,
+      provider: "MANUAL",
+      error: "Provider routing is currently disabled. Order remains in PENDING for manual export.",
+    };
+  }
+
+  const provider = await getProviderForNetwork(
+    order.network,
+    order.dataPackage?.name || order.dataPackage?.description
+  );
+
+  if (provider === "MANUAL") {
+    return {
+      success: true,
+      provider: "MANUAL",
+      status: "PENDING",
+    };
+  }
+
+  if (provider !== "ELITNUT" || !isElitnutActive(config.elitnut)) {
+    return { success: false, provider, error: "Elitnut is disabled or missing its API key." };
+  }
+
+  const reference = `amak-${randomUUID()}`;
+  const providerReference = `ELITNUT:${reference}`;
+  const packageMb = Math.round(order.gbAmount * 1000);
+  let transaction: ElitnutTransaction;
+  try {
+    const number = normalizeGhanaPhoneNumber(order.phoneNumber);
+    if (!/^0\d{9}$/.test(number) || !Number.isSafeInteger(packageMb) || packageMb <= 0) {
+      throw new Error("Elitnut requires a valid Ghanaian number and a positive package size.");
+    }
+    transaction = { network: elitnutNetwork(order.network), number, reference, package: packageMb };
+  } catch (error) {
+    return { success: false, provider, error: (error as Error).message };
+  }
+
+  // Reserve the reference before sending to prevent concurrent submissions and
+  // allow lookup by reference if the connection drops after Elitnut accepts it.
+  const reserved = await prisma.order.updateMany({
+    where: { id: order.id, status: order.status, providerReference: null, exportBatchId: null, isSandbox: false },
+    data: { provider, providerReference, failureReason: null },
+  });
+  if (!reserved.count) return { success: false, provider, error: "Order cannot be dispatched again." };
+
+  const client = new ElitnutClient(config.elitnut.apiKey);
+  const start = Date.now();
+  let result: Awaited<ReturnType<ElitnutClient["submit"]>>;
+  try {
+    result = await client.submit(transaction);
+  } catch (error) {
+    const rejected = error instanceof ElitnutHttpError && error.rejected;
+    const message = rejected ? "Delivery request was rejected." : "Submission unconfirmed. Awaiting delivery status.";
+    await prisma.order.updateMany({
+      where: { id: order.id, providerReference, status: order.status },
+      data: { failureReason: message, ...(rejected ? { providerReference: null } : {}) },
+    });
+    await recordOrderApiLog({
+      orderId, provider, providerReference, action: "SUBMIT_ORDER",
+      endpoint: `${ELITNUT_BASE_URL}/api_init`, method: "POST",
+      requestPayload: transaction, statusCode: error instanceof ElitnutHttpError ? error.status : undefined,
+      success: false, errorMessage: error instanceof Error ? error.message : message, durationMs: Date.now() - start,
+    });
+    return rejected
+      ? { success: false, provider, error: message }
+      : { success: true, provider, providerReference, status: order.status };
+  }
+
+  await changeOrderStatus(orderId, "PROCESSING", "Submitted for delivery", { id: "system", label: "Elitnut Gateway" }, { expectedStatus: order.status, force: true });
+  await recordOrderApiLog({
+    orderId, provider, providerReference, action: "SUBMIT_ORDER",
+    endpoint: `${ELITNUT_BASE_URL}/api_init`, method: "POST",
+    requestPayload: transaction, responsePayload: result.payload, statusCode: result.statusCode,
+    success: true, durationMs: Date.now() - start,
+  });
+  return { success: true, provider, providerReference, status: "PROCESSING" };
+}
+
+/**
+ * Normalizes a Ghanaian phone number to its last 9 digits for robust matching across formats
+ */
+export function normalizePhoneLast9(phone: string | null | undefined): string {
+  if (!phone) return "";
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 9 ? digits.slice(-9) : digits;
+}
+
+/** Reconcile a referenced Elitnut transaction without resubmitting it. */
+export async function syncElitnutOrder(
+  orderIdOrRecord: number | { id: number },
+  actorLabel = "Automatic Status Poller",
+  options: { forceCheck?: boolean } = {}
+): Promise<{ changed: boolean; previousStatus?: string; newStatus?: string; error?: string }> {
+  const orderId = typeof orderIdOrRecord === "number" ? orderIdOrRecord : orderIdOrRecord.id;
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order?.providerReference?.startsWith("ELITNUT:") ||
+      !["PENDING", "PROCESSING"].includes(order.status)) return { changed: false };
+
+  const cutoff = Date.now() - ELITNUT_POLL_INTERVAL_SECONDS * 1000;
+  if (!options.forceCheck && order.updatedAt.getTime() > cutoff) return { changed: false };
+
+  const config = await getProviderRoutingConfig();
+  if (!isElitnutActive(config.elitnut)) return { changed: false, error: "Elitnut is not configured." };
+
+  const claimed = await prisma.order.updateMany({
+    where: { id: orderId, updatedAt: order.updatedAt, status: order.status, providerReference: order.providerReference },
+    data: { updatedAt: new Date() },
+  });
+  if (!claimed.count) return { changed: false };
+
+  const reference = order.providerReference.slice("ELITNUT:".length);
+  const start = Date.now();
+  const log = {
+    orderId, provider: "ELITNUT", providerReference: order.providerReference,
+    action: "SYNC_ORDER", endpoint: `${ELITNUT_BASE_URL}/api_req`, method: "GET",
+  };
+  try {
+    const result = await new ElitnutClient(config.elitnut.apiKey).history(elitnutNetwork(order.network), reference);
+    const status = elitnutTransactionStatus(result.payload, reference);
+    await recordOrderApiLog({
+      ...log, responsePayload: result.payload, statusCode: result.statusCode,
+      success: true, durationMs: Date.now() - start,
+    });
+    if (!status || status === order.status) return { changed: false };
+
+    const { changed } = await changeOrderStatus(
+      orderId, status, `Delivery status updated to ${status.toLowerCase()}`,
+      { id: "system", label: actorLabel }, { expectedStatus: order.status, force: true }
+    );
+    return { changed, previousStatus: order.status, newStatus: changed ? status : order.status };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Elitnut status lookup failed.";
+    await recordOrderApiLog({
+      ...log, statusCode: error instanceof ElitnutHttpError ? error.status : undefined,
+      success: false, errorMessage: message, durationMs: Date.now() - start,
+    });
+    return { changed: false, error: message };
+  }
+}
+
+/**
+ * Reconciles OrderBatch records, ensuring recipient counts, total GB, total amount,
+ * and batch status are strictly accurate based on child orders.
+ */
+export async function splitMultiDispatchBatches(): Promise<void> {
+  try {
+    const activeBatches = await prisma.orderBatch.findMany({
+      where: {
+        status: { in: ["PENDING", "PROCESSING"] },
+      },
+      include: {
+        _count: { select: { orders: true } },
+      },
+      take: 50,
+      orderBy: { createdAt: "desc" },
+    });
+
+    for (const b of activeBatches) {
+      const actualCount = b._count.orders;
+      if (actualCount === 0) {
+        await prisma.orderBatch.delete({ where: { id: b.id } }).catch(() => {});
+      } else {
+        const aggregates = await prisma.order.aggregate({
+          where: { batchId: b.id },
+          _sum: { gbAmount: true, amount: true },
+        });
+        const currentGb = aggregates._sum.gbAmount || 0;
+        const currentAmt = aggregates._sum.amount || 0;
+
+        if (actualCount !== b.totalRecipients || currentGb !== b.totalGb || currentAmt !== b.totalAmount) {
+          await prisma.orderBatch.update({
+            where: { id: b.id },
+            data: {
+              totalRecipients: actualCount,
+              totalGb: currentGb,
+              totalAmount: currentAmt,
+            },
+          });
+        }
+        const { recomputeBatchStatus } = await import("../orders");
+        await recomputeBatchStatus(b.id);
+      }
+    }
+  } catch (err) {
+    console.error("[splitMultiDispatchBatches] Error:", err);
+  }
+}
+
+/**
+ * Bulk dispatch a list of order IDs according to network routing
+ */
+export async function dispatchOrdersBatch(orderIds: number[]): Promise<{
+  total: number;
+  dispatched: number;
+  failed: number;
+  skippedManual: number;
+  results: Array<{ orderId: number; result: ProviderDispatchResult }>;
+}> {
+  let dispatched = 0;
+  let failed = 0;
+  let skippedManual = 0;
+  const results: Array<{ orderId: number; result: ProviderDispatchResult }> = [];
+
+  for (const id of orderIds) {
+    try {
+      const result = await dispatchOrder(id);
+      results.push({ orderId: id, result });
+      if (result.provider === "MANUAL") {
+        skippedManual += 1;
+      } else if (result.success) {
+        dispatched += 1;
+      } else {
+        failed += 1;
+      }
+    } catch (err: any) {
+      failed += 1;
+      results.push({
+        orderId: id,
+        result: { success: false, provider: "MANUAL", error: err?.message || "Internal error" },
+      });
+    }
+  }
+
+  return {
+    total: orderIds.length,
+    dispatched,
+    failed,
+    skippedManual,
+    results,
+  };
+}
+
+/**
+ * Backward compatibility stubs for legacy sync calls (no-op)
+ */
+export async function syncBigwindataOrder(
+  _orderIdOrRecord: any,
+  _actorLabel = "Legacy Sync",
+  _options: any = {}
+): Promise<{ changed: boolean; error?: string }> {
+  return { changed: false };
+}
+
+export async function syncGhconnectOrder(
+  _orderIdOrRecord: any,
+  _actorLabel = "Legacy Sync",
+  _options: any = {}
+): Promise<{ changed: boolean; error?: string }> {
+  return { changed: false };
+}
+
+export async function syncBigwinTelecelOrder(
+  _orderIdOrRecord: any,
+  _actorLabel = "Legacy Sync",
+  _options: any = {}
+): Promise<{ changed: boolean; error?: string }> {
+  return { changed: false };
+}
