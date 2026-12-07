@@ -10,7 +10,7 @@ export type UserRole = "ADMIN" | "MANAGER" | "SECRETARY" | "RESELLER" | "AGENT" 
 export type UserStatus = "ACTIVE" | "DISABLED" | "FROZEN" | "PENDING_PAYMENT";
 
 /** Roles that can access the Storefront and API features */
-const STOREFRONT_API_ROLES: UserRole[] = ["ADMIN", "MANAGER", "RESELLER", "AGENT"];
+const STOREFRONT_API_ROLES: UserRole[] = ["ADMIN", "MANAGER", "RESELLER", "AGENT", "USER"];
 
 export function canAccessStorefront(role: UserRole | string): boolean {
   return STOREFRONT_API_ROLES.includes(role as UserRole);
