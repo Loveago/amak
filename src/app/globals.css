@@ -26,10 +26,10 @@
 }
 
 :root {
-  --bg-canvas: #f4f7f2;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #e8eee7;
-  --border-hairline: #d9e3da;
+  --bg-canvas: #e6ece5;
+  --bg-surface: #f3f6f2;
+  --bg-subtle: #dbe4da;
+  --border-hairline: #c7d4c8;
   --ink-primary: #12251e;
   --ink-secondary: #496056;
   --brand-primary: #14634d;
@@ -123,7 +123,7 @@ html.dark, .dark {
     border-color: #2b4539;
   }
   body {
-    background-color: #f4f7f2;
+    background-color: #e6ece5;
     color: #12251e;
     font-family: var(--font-sans);
   }
