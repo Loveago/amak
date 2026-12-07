@@ -1,4 +1,4 @@
-export const ELITNUT_BASE_URL = "https://elitnut.com";
+export const ELITNUT_BASE_URL = (process.env.ELITNUT_BASE_URL || "https://elitnut.com").replace(/\/+$/, "");
 export const ELITNUT_POLL_INTERVAL_SECONDS = 120;
 
 export function elitnutNetwork(network: string): "MTN" | "TELECEL" | "AT" {
