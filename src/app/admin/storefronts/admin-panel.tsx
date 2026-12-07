@@ -12,6 +12,9 @@ interface StorefrontRow {
   status: string;
   isActive?: boolean;
   owner: string;
+  walletBalance: number;
+  storefrontBalance: number;
+  storefrontPending: number;
 }
 interface Candidate {
   id: string;
@@ -321,13 +324,14 @@ export function AdminStorefrontPanel({
             <tr>
               <th className="px-4 py-2">Owner</th>
               <th className="px-4 py-2">Store</th>
+              <th className="px-4 py-2">Wallet Balances</th>
               <th className="px-4 py-2">Status</th>
               <th className="px-4 py-2">Actions</th>
             </tr>
           </thead>
           <tbody>
             {storefronts.length === 0 && (
-              <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">No storefronts yet</td></tr>
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">No storefronts yet</td></tr>
             )}
             {storefronts.map((s) => (
               <tr key={s.id} className="border-t border-slate-100 dark:border-slate-800">
@@ -342,6 +346,19 @@ export function AdminStorefrontPanel({
                     {storefrontDomain}/{s.slug}
                   </a>
                   <span className="ml-2 text-slate-400">{s.name}</span>
+                </td>
+                <td className="px-4 py-2 text-xs">
+                  <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+                    Store: GH₵ {s.storefrontBalance.toFixed(2)}
+                  </div>
+                  {s.storefrontPending > 0 && (
+                    <div className="text-[11px] text-amber-600 dark:text-amber-400">
+                      Pending: GH₵ {s.storefrontPending.toFixed(2)}
+                    </div>
+                  )}
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Main: GH₵ {s.walletBalance.toFixed(2)}
+                  </div>
                 </td>
                 <td className="px-4 py-2">
                   <div className="flex flex-wrap items-center gap-1.5">

@@ -7,9 +7,9 @@ import { Store, Banknote, AlertCircle } from "lucide-react";
 
 export default async function AdminStorefrontsPage() {
   await requireAdmin();
-  const [storefronts, users, withdrawals, applications, storefrontEnabledSetting] = await Promise.all([
+  const [storefronts, users, withdrawals, applications, storefrontEnabledSetting, storefrontWallets] = await Promise.all([
     prisma.storefront.findMany({
-      include: { user: { select: { name: true, email: true } } },
+      include: { user: { select: { name: true, email: true, balance: true } } },
       orderBy: { createdAt: "desc" },
     }),
     prisma.user.findMany({
@@ -28,7 +28,12 @@ export default async function AdminStorefrontsPage() {
       orderBy: { updatedAt: "asc" },
     }),
     prisma.systemSetting.findUnique({ where: { key: "storefront_feature_enabled" } }),
+    prisma.storefrontWallet.findMany({
+      select: { userId: true, balance: true, pendingBalance: true },
+    }),
   ]);
+
+  const walletByUserId = new Map(storefrontWallets.map((w) => [w.userId, w]));
 
   const storefrontUserIds = new Set(storefronts.map((s) => s.userId));
   const candidates = users.filter((u) => !storefrontUserIds.has(u.id));
@@ -93,15 +98,21 @@ export default async function AdminStorefrontsPage() {
       )}
 
       <AdminStorefrontPanel
-        storefronts={storefronts.map((s) => ({
-          id: s.id,
-          userId: s.userId,
-          slug: s.slug,
-          name: s.name,
-          status: s.status,
-          isActive: s.isActive,
-          owner: `${s.user.name} (${s.user.email})`,
-        }))}
+        storefronts={storefronts.map((s) => {
+          const sw = walletByUserId.get(s.userId);
+          return {
+            id: s.id,
+            userId: s.userId,
+            slug: s.slug,
+            name: s.name,
+            status: s.status,
+            isActive: s.isActive,
+            owner: `${s.user.name} (${s.user.email})`,
+            walletBalance: Math.round((s.user.balance ?? 0) * 100) / 100,
+            storefrontBalance: fromPesewas(sw?.balance ?? 0),
+            storefrontPending: fromPesewas(sw?.pendingBalance ?? 0),
+          };
+        })}
         candidates={candidates.map((u) => ({ id: u.id, label: `${u.name} (${u.email})` }))}
         pendingWithdrawals={withdrawals.map((w) => ({
           id: w.id,
