@@ -121,7 +121,8 @@ export function NetworkBuyForm({
   }, [modalOpen, busy]);
 
   const phoneValid = /^0\d{9}$/.test(phone.trim());
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const emailTrimmed = email.trim();
+  const emailValid = emailTrimmed === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed);
 
   const detectedCarrier = React.useMemo(() => detectCarrier(phone), [phone]);
 
@@ -165,7 +166,7 @@ export function NetworkBuyForm({
         body: JSON.stringify({
           packageId: selected.packageId,
           customerPhone: phone.trim(),
-          customerEmail: email.trim().toLowerCase(),
+          customerEmail: emailTrimmed ? emailTrimmed.toLowerCase() : undefined,
         }),
       });
 

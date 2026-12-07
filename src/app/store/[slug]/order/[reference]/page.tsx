@@ -231,7 +231,9 @@ export default async function OrderReferencePage({
             </span>
           </div>
 
-          {order.customerEmail && !order.customerEmail.endsWith("@amak.invalid") && (
+          {order.customerEmail &&
+            !order.customerEmail.endsWith("@amak.invalid") &&
+            !order.customerEmail.endsWith("@receipt.amabakent.uk") && (
             <div className="flex items-center justify-between gap-4">
               <span className="text-[#496056] dark:text-[#a5bdb0] shrink-0">Receipt email</span>
               <span className="font-mono text-xs text-[#12251e] dark:text-[#f0f7f1] truncate">

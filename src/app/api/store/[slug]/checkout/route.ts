@@ -110,7 +110,7 @@ export async function POST(
 
     const seq = await prisma.$transaction(async (tx) => nextStorefrontSeq(tx, "storefrontOrder"));
     const paymentReference = generateStorefrontOrderCode();
-    const resolvedCustomerEmail = input.customerEmail?.trim() || `${input.customerPhone}@amak.invalid`;
+    const resolvedCustomerEmail = input.customerEmail?.trim() || `${input.customerPhone}@receipt.amabakent.uk`;
 
     const row = await prisma.storefrontOrder.create({
       data: {
