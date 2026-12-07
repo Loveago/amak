@@ -199,7 +199,12 @@ export async function GET(
         subAgentsCount: user._count.subAgents,
         ordersCount: user._count.orders,
         storefront: user.storefront,
-        storefrontWallet: user.storefrontWallet,
+        storefrontWallet: user.storefrontWallet
+          ? {
+              balance: Number(user.storefrontWallet.balance || 0) / 100,
+              pendingBalance: Number(user.storefrontWallet.pendingBalance || 0) / 100,
+            }
+          : null,
         totalCommissionsEarned: commissionsAgg._sum.amount ?? 0,
       },
       financialStats: {
