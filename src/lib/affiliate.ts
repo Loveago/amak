@@ -171,7 +171,17 @@ export async function distributeAffiliateCommissions(
       });
       await tx.user.update({
         where: { id: sponsor.id },
-        data: { affiliateBalance: { increment: amount } },
+        data: { balance: { increment: amount } },
+      });
+      await tx.walletTransaction.create({
+        data: {
+          userId: sponsor.id,
+          type: "TOPUP",
+          amount,
+          status: "APPROVED",
+          reference: `AFF-COMM-${input.originOrderId}-L${tierLevel}`,
+          note: `Affiliate commission (Tier ${tierLevel}) for order #${input.originOrderId}`,
+        },
       });
       commissions.push({ beneficiaryId: sponsor.id, amount, tierLevel });
     }
@@ -203,10 +213,20 @@ export async function reverseAffiliateCommissions(
   let totalReversed = 0;
 
   for (const c of commissions) {
-    // Deduct the credited commission from beneficiary's affiliate wallet balance
+    // Deduct the credited commission from beneficiary's main wallet balance
     await tx.user.update({
       where: { id: c.beneficiaryId },
-      data: { affiliateBalance: { decrement: c.amount } },
+      data: { balance: { decrement: c.amount } },
+    });
+    await tx.walletTransaction.create({
+      data: {
+        userId: c.beneficiaryId,
+        type: "DEBIT",
+        amount: c.amount,
+        status: "APPROVED",
+        reference: `AFF-REV-${originOrderId}-L${c.tierLevel}`,
+        note: `Affiliate commission reversed for order #${originOrderId}`,
+      },
     });
 
     // Mark commission as REVERSED

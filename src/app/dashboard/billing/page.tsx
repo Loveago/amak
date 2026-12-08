@@ -4,6 +4,7 @@ import * as React from "react";
 import { PageHeader, EmptyState, Spinner } from "@/components/shared";
 import { SendClaimCard } from "@/components/billing/send-claim-card";
 import { ClaimHistory } from "@/components/billing/claim-history";
+import { WalletWithdrawCard } from "@/components/billing/wallet-withdraw-card";
 import { useToast } from "@/components/toast";
 import { formatGHS, formatDateTime } from "@/lib/types";
 import {
@@ -54,7 +55,7 @@ function txBadge(status: string) {
   );
 }
 
-type Tab = "overview" | "send-claim" | "claim-history";
+type Tab = "overview" | "withdraw" | "send-claim" | "claim-history";
 
 export default function BillingPage() {
   const { toast } = useToast();
@@ -364,6 +365,20 @@ export default function BillingPage() {
           <span>Settlement Ledger</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setTab("withdraw")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2 transition-all",
+            tab === "withdraw"
+              ? "bg-blue-600 text-white font-semibold shadow-sm"
+              : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          )}
+        >
+          <ArrowUpRight className="h-4 w-4" />
+          <span>Withdraw to MoMo</span>
+        </button>
+
         {sendClaimEnabled && (
           <>
             <button
@@ -498,6 +513,8 @@ export default function BillingPage() {
             )}
           </div>
         </div>
+      ) : tab === "withdraw" ? (
+        <WalletWithdrawCard balance={balance} onSuccess={load} />
       ) : tab === "send-claim" ? (
         <SendClaimCard onSuccess={() => setTab("claim-history")} />
       ) : (

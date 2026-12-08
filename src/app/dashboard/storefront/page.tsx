@@ -158,25 +158,25 @@ export default async function StorefrontOverviewPage({
 
       {/* Cyber Revenue & Commission Telemetry Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Available Commission */}
+        {/* Main Wallet Payouts */}
         <div className="rounded-xl border border-blue-600/25 dark:border-blue-500/30 bg-white dark:bg-[#172821] p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Withdrawable Balance</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Main Wallet Payouts</span>
             <div className="h-8 w-8 rounded-lg bg-blue-600/10 dark:bg-blue-500/15 border border-blue-600/25 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
               <Wallet className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3">
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-blue-700 dark:text-blue-400 tabular-nums tracking-tight">
-              GHS {fromPesewas(wallet.balance).toFixed(2)}
+            <p className="text-sm font-bold text-slate-900 dark:text-white">
+              Direct to Main Wallet
             </p>
             <div className="mt-2 flex items-center justify-between">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">Available to withdraw</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Withdraw on Wallet page</span>
               <Link
-                href="/dashboard/storefront/wallet"
+                href="/dashboard/billing"
                 className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
               >
-                Cash Out →
+                Open Wallet →
               </Link>
             </div>
           </div>
@@ -255,9 +255,9 @@ export default async function StorefrontOverviewPage({
               accent: "text-blue-600 dark:text-blue-400 bg-blue-600/10 dark:bg-blue-500/15 border-blue-600/25 dark:border-blue-500/30",
             },
             {
-              href: "/dashboard/storefront/wallet",
-              label: "Cash Out Wallet",
-              desc: "Withdraw profits to MoMo",
+              href: "/dashboard/billing",
+              label: "Main Wallet & Withdrawals",
+              desc: "View profits & withdraw to MoMo",
               icon: Wallet,
               accent: "text-amber-500 dark:text-amber-400 bg-amber-500/10 border-amber-500/30",
             },

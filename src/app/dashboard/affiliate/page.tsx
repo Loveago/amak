@@ -490,12 +490,12 @@ export default function AffiliateDashboardPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        {/* Affiliate Wallet Balance Card */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* Main Wallet Link Card */}
         <Card className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-50/20 dark:bg-emerald-950/20 shadow-sm relative overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-              Affiliate Wallet
+              Main Wallet Payouts
             </CardTitle>
             <div className="h-9 w-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
               <Wallet className="h-5 w-5" />
@@ -503,16 +503,16 @@ export default function AffiliateDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
-              GHS {affiliateBal.toFixed(2)}
+              GHS {(overview?.mainBalance ?? 0).toFixed(2)}
             </div>
             <div className="flex items-center justify-between mt-2">
-              <span className="text-[11px] text-slate-500 font-medium">Isolated earnings</span>
-              <button
-                onClick={() => setActiveTab("earnings")}
+              <span className="text-[11px] text-slate-500 font-medium">Commissions credit here</span>
+              <a
+                href="/dashboard/billing"
                 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
               >
                 Withdraw <ArrowRight className="h-3 w-3" />
-              </button>
+              </a>
             </div>
           </CardContent>
         </Card>
@@ -550,23 +550,6 @@ export default function AffiliateDashboardPage() {
             <p className="text-xs text-slate-500 mt-1">Across all order sales</p>
           </CardContent>
         </Card>
-
-        <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Total Withdrawn
-            </CardTitle>
-            <div className="h-9 w-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-              <ArrowDownToLine className="h-5 w-5" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
-              GHS {(overview?.totalWithdrawn ?? 0).toFixed(2)}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Paid out to MoMo / Wallet</p>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Tabs Bar */}
@@ -580,7 +563,7 @@ export default function AffiliateDashboardPage() {
           }`}
         >
           <Wallet className="h-4 w-4" />
-          Earnings & Withdrawals
+          Commission Payouts
         </button>
 
         <button
@@ -632,329 +615,25 @@ export default function AffiliateDashboardPage() {
         </button>
       </div>
 
-      {/* Tab: Earnings & Withdrawals */}
+      {/* Tab: Commission Payouts */}
       {activeTab === "earnings" && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Left: Wallet Info & Balances */}
-            <div className="space-y-6 lg:col-span-1">
-              <Card className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-5">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Separate Affiliate Wallet
-                  </span>
-                  <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono mt-1">
-                    GHS {affiliateBal.toFixed(2)}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                    Commissions clear after delivery and the dispute window of at least 24 hours. Open delivery reports keep the affected earnings on hold.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-4 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span>Available to withdraw</span>
-                    <strong className="font-mono">GHS {availableBalance.toFixed(2)}</strong>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>On hold</span>
-                    <span className="font-mono">GHS {(overview?.heldAffiliateBalance ?? 0).toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
-                    <span>Main Operating Balance:</span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">
-                      GHS {(overview?.mainBalance ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
-                    <span>Total Withdrawn:</span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">
-                      GHS {(overview?.totalWithdrawn ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                  {overview?.hasPendingWithdrawal && (
-                    <div className="flex justify-between items-center text-amber-600 dark:text-amber-400 font-medium">
-                      <span>Pending MoMo Review:</span>
-                      <span className="font-mono font-bold">
-                        GHS {(overview?.pendingWithdrawalAmount ?? 0).toFixed(2)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="rounded-2xl border border-blue-500/20 bg-blue-50/50 dark:bg-blue-950/20 p-4 text-xs text-blue-900 dark:text-blue-200 space-y-1">
-                  <span className="font-bold flex items-center gap-1.5 text-blue-700 dark:text-blue-300">
-                    <ShieldCheck className="h-4 w-4" /> Two Payout Channels
-                  </span>
-                  <p className="text-[11px] leading-relaxed text-blue-800 dark:text-blue-300">
-                    1. <strong>Transfer to Main Wallet</strong>: Instant with zero delay. Adds credit to purchase data bundles.
-                    <br />
-                    2. <strong>Mobile Money (MoMo)</strong>: Direct payout to your MTN, Telecel, or AirtelTigo account.
-                  </p>
-                </div>
-              </Card>
+          <Card className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Wallet className="h-5 w-5 text-emerald-500" />
+                Unified Main Wallet Payouts
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl">
+                All affiliate commissions are credited directly to your Main Wallet (<strong>GHS {(overview?.mainBalance ?? 0).toFixed(2)}</strong>). You can withdraw to Mobile Money anytime from your Main Wallet page.
+              </p>
             </div>
-
-            {/* Right: Withdrawal Form */}
-            <div className="lg:col-span-2">
-              <Card className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-7 shadow-sm space-y-6">
-                <div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <ArrowDownToLine className="h-5 w-5 text-emerald-500" />
-                    Withdraw Affiliate Earnings
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Select where you would like your earnings sent.
-                  </p>
-                </div>
-
-                {/* Method Selector */}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setWithdrawalMethod("MAIN_WALLET")}
-                    className={`rounded-2xl border p-4 text-left transition-all ${
-                      withdrawalMethod === "MAIN_WALLET"
-                        ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 ring-2 ring-emerald-500/20"
-                        : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
-                    }`}
-                  >
-                    <ArrowRightLeft className="h-5 w-5 text-emerald-500 mb-2" />
-                    <div className="font-bold text-sm text-slate-900 dark:text-white">
-                      Transfer to Main Wallet
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      Instant top-up to buy data bundles
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setWithdrawalMethod("MOMO")}
-                    className={`rounded-2xl border p-4 text-left transition-all ${
-                      withdrawalMethod === "MOMO"
-                        ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 ring-2 ring-emerald-500/20"
-                        : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
-                    }`}
-                  >
-                    <Smartphone className="h-5 w-5 text-emerald-500 mb-2" />
-                    <div className="font-bold text-sm text-slate-900 dark:text-white">
-                      Mobile Money (MoMo)
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      Payout to MTN / Telecel / AirtelTigo
-                    </div>
-                  </button>
-                </div>
-
-                <form onSubmit={handleWithdrawalSubmit} className="space-y-4">
-                  {/* Amount Input */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Amount to Withdraw (GHS)
-                      </label>
-                      <span className="text-xs text-slate-400">
-                        Available: <strong className="font-mono text-emerald-600 dark:text-emerald-400">GHS {availableBalance.toFixed(2)}</strong>
-                      </span>
-                    </div>
-                    <div className="relative">
-                      <span className="absolute left-3.5 top-3 text-sm font-bold text-slate-400">
-                        GHS
-                      </span>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="5"
-                        max={availableBalance}
-                        placeholder="0.00"
-                        value={withdrawAmount}
-                        onChange={(e) => setWithdrawAmount(e.target.value)}
-                        className="pl-14 h-12 text-base font-mono font-bold rounded-xl focus:border-emerald-500"
-                      />
-                    </div>
-                    {/* Quick Pill Shortcuts */}
-                    <div className="flex gap-2 pt-1">
-                      {[10, 20, 50, 100].map((quick) => (
-                        <button
-                          key={quick}
-                          type="button"
-                          disabled={quick > availableBalance}
-                          onClick={() => setWithdrawAmount(quick.toString())}
-                          className="px-2.5 py-1 text-xs rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 transition"
-                        >
-                          GHS {quick}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        disabled={availableBalance <= 0}
-                        onClick={() => setWithdrawAmount(availableBalance.toFixed(2))}
-                        className="px-2.5 py-1 text-xs rounded-lg font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-40 transition"
-                      >
-                        All (Max)
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* MoMo Specific Fields */}
-                  {withdrawalMethod === "MOMO" && (
-                    <div className="space-y-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 p-4 border border-slate-200 dark:border-slate-800 animate-in fade-in">
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                          Mobile Money Carrier
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {[
-                            { id: "MTN", label: "MTN MoMo", color: "border-amber-400 bg-amber-400/10 text-amber-900 dark:text-amber-200" },
-                            { id: "TELECEL", label: "Telecel Cash", color: "border-rose-400 bg-rose-400/10 text-rose-900 dark:text-rose-200" },
-                            { id: "AIRTELTIGO", label: "ATMoney", color: "border-blue-400 bg-blue-400/10 text-blue-900 dark:text-blue-200" },
-                          ].map((net) => (
-                            <button
-                              key={net.id}
-                              type="button"
-                              onClick={() => setMomoNetwork(net.id)}
-                              className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition-all ${
-                                momoNetwork === net.id
-                                  ? `${net.color} ring-2 ring-emerald-500/30`
-                                  : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                              }`}
-                            >
-                              {net.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                            MoMo Phone Number
-                          </label>
-                          <Input
-                            type="tel"
-                            inputMode="tel"
-                            placeholder="0241234567"
-                            maxLength={10}
-                            value={momoNumber}
-                            onChange={(e) => setMomoNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                            className="h-11 rounded-xl font-mono text-sm"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                            Account Registered Name
-                          </label>
-                          <Input
-                            placeholder="e.g. Kwame Mensah"
-                            value={accountName}
-                            onChange={(e) => setAccountName(e.target.value)}
-                            className="h-11 rounded-xl text-sm"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    disabled={submittingWithdrawal || availableBalance < 5}
-                    className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm tracking-wide shadow-lg shadow-emerald-500/20"
-                  >
-                    {submittingWithdrawal ? (
-                      <Spinner className="h-5 w-5 mr-2" />
-                    ) : withdrawalMethod === "MAIN_WALLET" ? (
-                      "Transfer to Main Wallet Instantly"
-                    ) : (
-                      "Submit MoMo Payout Request"
-                    )}
-                  </Button>
-                </form>
-              </Card>
-            </div>
-          </div>
-
-          {/* Withdrawals History Table */}
-          <Card className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-            <CardHeader>
-              <CardTitle className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Clock className="h-5 w-5 text-slate-400" />
-                Withdrawal & Transfer History
-              </CardTitle>
-              <CardDescription className="text-xs text-slate-500">
-                Log of all past payouts and transfers originating from your affiliate earnings wallet.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {overview?.withdrawals && overview.withdrawals.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs sm:text-sm">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-y border-slate-200 dark:border-slate-800 font-bold uppercase text-[11px] tracking-wider">
-                      <tr>
-                        <th className="py-3 px-4">Reference</th>
-                        <th className="py-3 px-4">Method</th>
-                        <th className="py-3 px-4">Destination</th>
-                        <th className="py-3 px-4 text-right">Amount</th>
-                        <th className="py-3 px-4 text-center">Status</th>
-                        <th className="py-3 px-4 text-right">Date</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {overview.withdrawals.map((w) => (
-                        <tr key={w.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white text-xs">
-                            {w.reference || w.id.slice(0, 10)}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-xs font-bold ${
-                                w.payoutMethod === "MAIN_WALLET"
-                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                  : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                              }`}
-                            >
-                              {w.payoutMethod === "MAIN_WALLET" ? "Main Wallet" : "Mobile Money"}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 text-xs">
-                            {w.payoutMethod === "MAIN_WALLET" ? (
-                              <span>Operating Balance</span>
-                            ) : (
-                              <span>
-                                {w.network} • {w.momoNumber} ({w.accountName})
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 dark:text-white">
-                            GHS {w.amount.toFixed(2)}
-                          </td>
-                          <td className="py-3.5 px-4 text-center">
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider ${
-                                w.status === "APPROVED"
-                                  ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                                  : w.status === "PENDING"
-                                  ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
-                                  : "bg-rose-500/20 text-rose-600 dark:text-rose-400"
-                              }`}
-                            >
-                              {w.status}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-right text-slate-500 text-xs">
-                            {new Date(w.createdAt).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="py-10 text-center text-slate-500 text-xs">
-                  No withdrawals made yet.
-                </div>
-              )}
-            </CardContent>
+            <a
+              href="/dashboard/billing"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition shrink-0"
+            >
+              Go to Main Wallet &amp; Withdraw <ArrowRight className="h-4 w-4" />
+            </a>
           </Card>
         </div>
       )}

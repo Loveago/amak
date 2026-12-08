@@ -93,7 +93,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/billing", label: "Billing & MoMo", icon: CreditCard },
       { href: "/admin/wallets", label: "Reseller Wallets", icon: Wallet },
-      { href: "/admin/storefronts/withdrawals", label: "Storefront Payouts", icon: Banknote, badgeKey: "/admin/storefronts/withdrawals" },
+      { href: "/admin/withdrawals", label: "Withdrawals", icon: Banknote, badgeKey: "/admin/storefronts/withdrawals" },
     ],
   },
   {

@@ -11,7 +11,6 @@ const SUBNAV_ITEMS = [
   { href: "/dashboard/storefront/products", label: "Pricing Engine", icon: Package },
   { href: "/dashboard/storefront/settings", label: "Store Identity", icon: Settings },
   { href: "/dashboard/storefront/reviews", label: "Customer Reviews", icon: MessageSquare },
-  { href: "/dashboard/storefront/wallet", label: "Settlement & Payouts", icon: Wallet },
 ];
 
 export function StorefrontSubnav() {

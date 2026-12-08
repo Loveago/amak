@@ -347,18 +347,57 @@ export async function syncCommissionForOrder(
           reference: storefrontOrderCode(storeOrder.seq),
           description: `Order completed — commission released`,
         });
+        if (storeOrder.commission > 0) {
+          const commissionGHS = fromPesewas(storeOrder.commission);
+          await applyLedgerEntry(tx, walletRow.id, {
+            type: "ADJUSTMENT",
+            amount: -storeOrder.commission,
+            reference: storefrontOrderCode(storeOrder.seq),
+            description: `Transferred to Main Wallet`,
+          });
+          await tx.user.update({
+            where: { id: storefront.userId },
+            data: { balance: { increment: commissionGHS } },
+          });
+          await tx.walletTransaction.create({
+            data: {
+              userId: storefront.userId,
+              type: "TOPUP",
+              amount: commissionGHS,
+              status: "APPROVED",
+              reference: `SF-COMM-${storefrontOrderCode(storeOrder.seq)}`,
+              note: `Storefront commission (${storefrontOrderCode(storeOrder.seq)})`,
+            },
+          });
+        }
       }
       await tx.storefrontOrder.update({
         where: { id: storeOrder.id },
         data: { commissionState: "AVAILABLE", status: "COMPLETED", completedAt: new Date() },
       });
     } else if (reversing) {
-      if (storeOrder.commissionState !== "REVERSED") {
+      if (storeOrder.commissionState === "PENDING") {
         await applyLedgerEntry(tx, walletRow.id, {
           type: "COMMISSION_REVERSAL",
           amount: storeOrder.commission,
           reference: storefrontOrderCode(storeOrder.seq),
           description: `Order ${status.toLowerCase()} — commission reversed`,
+        });
+      } else if (storeOrder.commissionState === "AVAILABLE" && storeOrder.commission > 0) {
+        const commissionGHS = fromPesewas(storeOrder.commission);
+        await tx.user.update({
+          where: { id: storefront.userId },
+          data: { balance: { decrement: commissionGHS } },
+        });
+        await tx.walletTransaction.create({
+          data: {
+            userId: storefront.userId,
+            type: "DEBIT",
+            amount: commissionGHS,
+            status: "APPROVED",
+            reference: `SF-REV-${storefrontOrderCode(storeOrder.seq)}`,
+            note: `Storefront commission reversed (${storefrontOrderCode(storeOrder.seq)})`,
+          },
         });
       }
       await tx.storefrontOrder.update({
@@ -722,17 +761,38 @@ export async function approveWithdrawal(withdrawalId: string, adminNote?: string
 
 /** Rejects a pending withdrawal without touching the wallet (§28). */
 export async function rejectWithdrawal(withdrawalId: string, adminNote?: string, processedBy?: string) {
-  const wd = await prisma.storefrontWithdrawal.findUnique({ where: { id: withdrawalId } });
-  if (!wd) throw new Error("Withdrawal not found");
-  if (wd.status !== "PENDING") throw new Error("Withdrawal is not pending review");
-  return prisma.storefrontWithdrawal.update({
-    where: { id: withdrawalId },
-    data: {
-      status: "REJECTED",
-      adminNote: adminNote ?? wd.adminNote,
-      processedBy,
-      processedAt: new Date(),
-    },
+  return prisma.$transaction(async (tx) => {
+    const wd = await tx.storefrontWithdrawal.findUnique({ where: { id: withdrawalId } });
+    if (!wd) throw new Error("Withdrawal not found");
+    if (wd.status !== "PENDING") throw new Error("Withdrawal is not pending review");
+
+    if (wd.note === "MAIN_WALLET") {
+      const refundGHS = fromPesewas(wd.amount);
+      await tx.user.update({
+        where: { id: wd.userId },
+        data: { balance: { increment: refundGHS } },
+      });
+      await tx.walletTransaction.create({
+        data: {
+          userId: wd.userId,
+          type: "REFUND",
+          amount: refundGHS,
+          status: "APPROVED",
+          reference: wd.reference ?? `WD-REV-${wd.seq}`,
+          note: adminNote ? `Withdrawal rejected: ${adminNote}` : "Withdrawal rejected — refunded to Main Wallet",
+        },
+      });
+    }
+
+    return tx.storefrontWithdrawal.update({
+      where: { id: withdrawalId },
+      data: {
+        status: "REJECTED",
+        adminNote: adminNote ?? wd.adminNote,
+        processedBy,
+        processedAt: new Date(),
+      },
+    });
   });
 }
 
