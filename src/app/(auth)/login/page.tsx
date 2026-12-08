@@ -1,11 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { loginSchema, type LoginInput } from "@/lib/validation";
 import { AuthShell, AuthFooterLink } from "@/components/auth/auth-shell";
 import { useToast } from "@/components/toast";
 import { Spinner } from "@/components/shared";
@@ -19,8 +15,12 @@ import {
 } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
   const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -32,27 +32,30 @@ export default function LoginPage() {
   const [otpCode, setOtpCode] = useState<string>("");
   const [verifyingOtp, setVerifyingOtp] = useState<boolean>(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
-
-  const onSubmit = async (data: LoginInput) => {
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setServerError(null);
+    setEmailError(null);
+    setPasswordError(null);
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setEmailError("Enter a valid email");
+      return;
+    }
+    if (!password) {
+      setPasswordError("Password is required");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setServerError(json.error ?? "Login failed");
         return;
@@ -60,8 +63,8 @@ export default function LoginPage() {
 
       if (json.requireOtp) {
         setStep("otp");
-        setOtpTicket(json.otpTicket);
-        setOtpEmail(json.email);
+        setOtpTicket(json.otpTicket ?? json.ticket ?? "");
+        setOtpEmail(json.email ?? cleanEmail);
         if (json.devOtp) setDevOtp(json.devOtp);
         toast("One-Time Passcode sent to your email", "info");
         return;
@@ -71,6 +74,8 @@ export default function LoginPage() {
       window.location.assign("/dashboard");
     } catch {
       setServerError("An unexpected connection error occurred. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -115,7 +120,7 @@ export default function LoginPage() {
         )}
 
         {step === "credentials" ? (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <form onSubmit={onSubmit} noValidate className="space-y-4">
             {/* Email Input */}
             <div className="space-y-1.5">
               <label
@@ -128,15 +133,17 @@ export default function LoginPage() {
                 <Mail className="h-4 w-4 text-[#496056] dark:text-[#a5bdb0] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="email"
-                  {...register("email")}
+                  name="email"
                   type="email"
                   autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   className="w-full h-10 rounded-lg bg-[#f4f7f2] dark:bg-[#101c18] border border-[#d9e3da] dark:border-[#2b4539] pl-9 pr-3 text-sm text-[#12251e] dark:text-[#f0f7f1] placeholder:text-[#496056]/60 dark:placeholder:text-[#a5bdb0]/60 outline-none focus:border-brand-700 dark:focus:border-brand-500 focus:ring-2 focus:ring-brand-700/15 dark:focus:ring-brand-500/20 transition-colors"
                 />
               </div>
-              {errors.email && (
-                <p className="text-xs text-red-600 dark:text-red-400">{errors.email.message}</p>
+              {emailError && (
+                <p className="text-xs text-red-600 dark:text-red-400">{emailError}</p>
               )}
             </div>
 
@@ -160,9 +167,11 @@ export default function LoginPage() {
                 <Lock className="h-4 w-4 text-[#496056] dark:text-[#a5bdb0] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="password"
-                  {...register("password")}
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••"
                   className="w-full h-10 rounded-lg bg-[#f4f7f2] dark:bg-[#101c18] border border-[#d9e3da] dark:border-[#2b4539] pl-9 pr-10 text-sm text-[#12251e] dark:text-[#f0f7f1] placeholder:text-[#496056]/60 dark:placeholder:text-[#a5bdb0]/60 outline-none focus:border-brand-700 dark:focus:border-brand-500 focus:ring-2 focus:ring-brand-700/15 dark:focus:ring-brand-500/20 transition-colors"
                 />
@@ -175,8 +184,8 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {errors.password && (
-                <p className="text-xs text-red-600 dark:text-red-400">{errors.password.message}</p>
+              {passwordError && (
+                <p className="text-xs text-red-600 dark:text-red-400">{passwordError}</p>
               )}
             </div>
 

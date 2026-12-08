@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
+  transpilePackages: ["zod", "@hookform/resolvers", "lucide-react"],
   experimental: {
     serverActions: {
       bodySizeLimit: "200mb",

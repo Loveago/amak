@@ -2,6 +2,11 @@
   "name": "amak",
   "version": "0.1.0",
   "private": true,
+  "browserslist": [
+    "defaults",
+    "ios_saf >= 14",
+    "safari >= 14"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
