@@ -737,15 +737,17 @@ export async function approveWithdrawal(withdrawalId: string, adminNote?: string
     if (!wd) throw new Error("Withdrawal not found");
     if (wd.status !== "PENDING") throw new Error("Withdrawal is not pending review");
 
-    const wallet = await tx.storefrontWallet.findUnique({ where: { userId: wd.userId } });
-    if (!wallet || wallet.balance < wd.amount) throw new Error("Insufficient wallet balance");
+    if (wd.note !== "MAIN_WALLET") {
+      const wallet = await tx.storefrontWallet.findUnique({ where: { userId: wd.userId } });
+      if (!wallet || wallet.balance < wd.amount) throw new Error("Insufficient wallet balance");
 
-    await applyLedgerEntry(tx, wallet.id, {
-      type: "WITHDRAWAL",
-      amount: -wd.amount,
-      reference: withdrawalCode(wd.seq),
-      description: wd.network ? `MoMo payout via ${wd.network}` : "MoMo payout",
-    });
+      await applyLedgerEntry(tx, wallet.id, {
+        type: "WITHDRAWAL",
+        amount: -wd.amount,
+        reference: withdrawalCode(wd.seq),
+        description: wd.network ? `MoMo payout via ${wd.network}` : "MoMo payout",
+      });
+    }
 
     return tx.storefrontWithdrawal.update({
       where: { id: withdrawalId },

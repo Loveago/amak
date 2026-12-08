@@ -27,7 +27,7 @@ export async function GET() {
       prisma.systemSetting.findUnique({ where: { key: "storefront_max_withdrawal" } }),
     ]);
 
-    const minAmount = Math.max(5, Number(minSetting?.value || 10) || 10);
+    const minAmount = Math.max(5, Number(minSetting?.value || 50) || 50);
     const maxAmount = Math.max(minAmount, Number(maxSetting?.value || 5000) || 5000);
 
     return NextResponse.json({
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       prisma.systemSetting.findUnique({ where: { key: "storefront_min_withdrawal" } }),
       prisma.systemSetting.findUnique({ where: { key: "storefront_max_withdrawal" } }),
     ]);
-    const minAmount = Math.max(5, Number(minSetting?.value || 10) || 10);
+    const minAmount = Math.max(5, Number(minSetting?.value || 50) || 50);
     const maxAmount = Math.max(minAmount, Number(maxSetting?.value || 5000) || 5000);
 
     const amountGHS = Math.round(input.amount * 100) / 100;

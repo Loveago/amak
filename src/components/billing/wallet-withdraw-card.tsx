@@ -30,7 +30,7 @@ export function WalletWithdrawCard({
   const { toast } = useToast();
   const [loading, setLoading] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
-  const [minAmount, setMinAmount] = React.useState(10);
+  const [minAmount, setMinAmount] = React.useState(50);
   const [maxAmount, setMaxAmount] = React.useState(5000);
   const [feeGHS, setFeeGHS] = React.useState(1);
   const [withdrawals, setWithdrawals] = React.useState<WithdrawalItem[]>([]);
