@@ -251,6 +251,12 @@ export function StorefrontPortal({
       return;
     }
 
+    const cleanEmail = email.trim();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setCheckoutError("Please enter a valid email address, or leave it blank.");
+      return;
+    }
+
     setCheckingOut(true);
     setCheckoutError("");
 
@@ -261,11 +267,11 @@ export function StorefrontPortal({
         body: JSON.stringify({
           packageId: selectedProduct.packageId,
           customerPhone: cleanPhone,
-          customerEmail: email.trim() || undefined,
+          customerEmail: cleanEmail || undefined,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || data.error) {
         throw new Error(data.error || "Failed to initialize payment.");
       }
@@ -1221,7 +1227,7 @@ export function StorefrontPortal({
               </div>
 
               {/* Checkout Form */}
-              <form onSubmit={handleProceedCheckout} className="space-y-3.5">
+              <form onSubmit={handleProceedCheckout} noValidate className="space-y-3.5">
                 {/* Recipient Phone */}
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#12251e] dark:text-[#f0f7f1] flex items-center justify-between">

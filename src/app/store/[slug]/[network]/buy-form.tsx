@@ -409,7 +409,7 @@ export function NetworkBuyForm({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleBuy} className="p-5 sm:p-6 space-y-4">
+            <form onSubmit={handleBuy} noValidate className="p-5 sm:p-6 space-y-4">
               {/* Selected Bundle Summary Banner */}
               <div className="rounded-xl border border-[#14634d]/25 dark:border-[#50c49a]/30 bg-[#14634d]/5 dark:bg-[#50c49a]/10 p-4">
                 <div className="flex items-center justify-between">

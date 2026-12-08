@@ -68,8 +68,7 @@ export default function LoginPage() {
       }
 
       toast("Signed in successfully", "success");
-      router.push("/dashboard");
-      router.refresh();
+      window.location.assign("/dashboard");
     } catch {
       setServerError("An unexpected connection error occurred. Please try again.");
     }
@@ -93,8 +92,7 @@ export default function LoginPage() {
         return;
       }
       toast("Signed in successfully", "success");
-      router.push("/dashboard");
-      router.refresh();
+      window.location.assign("/dashboard");
     } finally {
       setVerifyingOtp(false);
     }
@@ -117,7 +115,7 @@ export default function LoginPage() {
         )}
 
         {step === "credentials" ? (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
             {/* Email Input */}
             <div className="space-y-1.5">
               <label
