@@ -63,7 +63,8 @@ export function WalletWithdrawCard({
   }, [load]);
 
   const parsedAmount = Number(amount) || 0;
-  const netPreview = Math.max(0, parsedAmount - feeGHS);
+  const feePreview = parsedAmount > 0 ? Math.min(20, Math.max(1, Math.round(parsedAmount * 1) / 100)) : 0;
+  const netPreview = Math.max(0, parsedAmount - feePreview);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,8 +185,8 @@ export function WalletWithdrawCard({
 
           <div className="rounded-xl bg-slate-50 dark:bg-[#070d18] border border-slate-200/80 dark:border-[#162740] p-3 text-xs space-y-1">
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
-              <span>Platform Fee:</span>
-              <span>GH₵ {feeGHS.toFixed(2)}</span>
+              <span>MoMo Fee (1%, min GH₵ {feeGHS.toFixed(2)}, max GH₵ 20.00):</span>
+              <span>GH₵ {feePreview.toFixed(2)}</span>
             </div>
             <div className="flex justify-between font-bold text-slate-900 dark:text-white">
               <span>You Will Receive:</span>

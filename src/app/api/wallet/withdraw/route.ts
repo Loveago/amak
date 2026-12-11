@@ -75,7 +75,8 @@ export async function POST(request: NextRequest) {
     }
 
     const amountPesewas = toPesewas(amountGHS);
-    const feePesewas = 100; // 1.00 GHS fee
+    // 1% MoMo payout fee (min GH₵ 1.00, capped at GH₵ 20.00)
+    const feePesewas = Math.min(2000, Math.max(100, Math.round(amountPesewas * 0.01)));
     const netPesewas = Math.max(0, amountPesewas - feePesewas);
 
     const result = await prisma.$transaction(async (tx) => {
