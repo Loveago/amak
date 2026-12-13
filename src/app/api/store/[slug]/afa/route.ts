@@ -47,7 +47,7 @@ export async function POST(
     const reference = `AFA-SF-${randomBytes(5).toString("hex").toUpperCase()}`;
     const origin = getRequestOrigin(request);
     const callbackUrl = `${origin}/api/store/paystack/callback`;
-    const email = `afa-${input.phone}@amak.invalid`;
+    const email = `afa-${input.phone}@receipt.amabakent.uk`;
 
     await prisma.afaRegistration.create({
       data: {

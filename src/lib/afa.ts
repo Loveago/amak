@@ -74,20 +74,19 @@ export async function settleStorefrontAfaRegistration(reference: string): Promis
     }
     if (!row.storefront || row.commissionPesewas <= 0) return true;
 
-    const wallet = await tx.storefrontWallet.upsert({
-      where: { userId: row.storefront.userId },
-      create: { userId: row.storefront.userId, balance: row.commissionPesewas },
-      update: { balance: { increment: row.commissionPesewas } },
+    const commissionGHS = row.commissionPesewas / 100;
+    await tx.user.update({
+      where: { id: row.storefront.userId },
+      data: { balance: { increment: commissionGHS } },
     });
-    await tx.storefrontWalletTransaction.create({
+    await tx.walletTransaction.create({
       data: {
-        walletId: wallet.id,
-        type: "COMMISSION",
-        amount: row.commissionPesewas,
-        balanceBefore: wallet.balance - row.commissionPesewas,
-        balanceAfter: wallet.balance,
-        reference,
-        description: "Storefront AFA commission",
+        userId: row.storefront.userId,
+        type: "TOPUP",
+        amount: commissionGHS,
+        status: "APPROVED",
+        reference: `AFA-COMM-${reference}`,
+        note: `Storefront AFA commission (${reference})`,
       },
     });
     return true;

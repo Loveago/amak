@@ -251,7 +251,7 @@ export default function DashboardAfaPage() {
                 />
               </label>
               <p className="text-xs text-[#496056] dark:text-[#a5bdb0]">
-                Your details are sent to GrandTech to process this registration.
+                Your details are submitted securely for automated AFA registration.
               </p>
 
               {insufficientBalance ? (

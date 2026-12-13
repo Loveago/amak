@@ -302,7 +302,7 @@ export async function dispatchOrder(
         orderId,
         "PROCESSING",
         "Submitted for delivery",
-        { id: "system", label: "GrandTech Gateway" },
+        { id: "system", label: "Automated Gateway" },
         { expectedStatus: order.status, force: true }
       );
       await recordOrderApiLog({
@@ -394,7 +394,7 @@ export async function dispatchOrder(
       : { success: true, provider, providerReference, status: order.status };
   }
 
-  await changeOrderStatus(orderId, "PROCESSING", "Submitted for delivery", { id: "system", label: "Elitnut Gateway" }, { expectedStatus: order.status, force: true });
+  await changeOrderStatus(orderId, "PROCESSING", "Submitted for delivery", { id: "system", label: "Automated Gateway" }, { expectedStatus: order.status, force: true });
   await recordOrderApiLog({
     orderId, provider, providerReference, action: "SUBMIT_ORDER",
     endpoint: `${ELITNUT_BASE_URL}/api_init`, method: "POST",
