@@ -26,6 +26,7 @@ import {
   Repeat,
   Signal,
   PhoneCall,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { NotReceivedReportDetailDialog } from "@/components/orders/not-received-report-dialog";
@@ -34,7 +35,7 @@ import { OrderDateFilter, getTodayRange, getAllTimeRange, type DateFilterValue }
 const NETWORKS = ["MTN", "TELECEL", "AIRTELTIGO", "AIRTELTIGO_BIGTIME"] as const;
 const BATCH_STATUSES = ["PENDING", "PROCESSING", "COMPLETED", "FAILED", "CANCELLED", "REFUNDED"];
 
-type ViewMode = "batches" | "single" | "api";
+type ViewMode = "batches" | "single" | "api" | "subagents";
 
 interface BatchRow {
   id: string;
@@ -83,6 +84,7 @@ interface UserOrderRow {
   updatedAt?: string;
   completedAt?: string | null;
   batch?: { id: string; batchCode: string; status: string } | null;
+  user?: { id: string; name: string; email: string } | null;
   deliveryReports?: { id: string; seq?: number; status: string; proofImageMime?: string | null }[];
   _hasReportedLocally?: boolean;
 }
@@ -130,9 +132,9 @@ export default function OrdersPage() {
   const [submittingReportId, setSubmittingReportId] = React.useState<number | null>(null);
   const [viewReportId, setViewReportId] = React.useState<string | null>(null);
 
-  // Auto-switch to single view when searching for a phone number (unless already in api view)
+  // Auto-switch to single view when searching for a phone number (unless already in api or subagents view)
   React.useEffect(() => {
-    if (viewMode !== "api" && /\d{3,}/.test(q.trim())) {
+    if (viewMode !== "api" && viewMode !== "subagents" && /\d{3,}/.test(q.trim())) {
       setViewMode("single");
     }
   }, [q, viewMode]);
@@ -159,8 +161,12 @@ export default function OrdersPage() {
           setApiTotal(json.total ?? 0);
           setPages(json.pages ?? 1);
         }
-      } else if (viewMode === "single") {
-        params.set("source", "SINGLE");
+      } else if (viewMode === "single" || viewMode === "subagents") {
+        if (viewMode === "subagents") {
+          params.set("scope", "subagents");
+        } else {
+          params.set("source", "SINGLE");
+        }
         const res = await fetch(`/api/orders?${params}`);
         const json = await res.json();
         if (res.ok) {
@@ -447,6 +453,21 @@ export default function OrdersPage() {
             <Layers className="h-3.5 w-3.5" />
             <span>Batches Archive</span>
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode("subagents");
+              setPage(1);
+            }}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition whitespace-nowrap shrink-0 ${
+              viewMode === "subagents"
+                ? "bg-blue-600 text-white font-semibold shadow-xs"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>Sub-Agent Orders</span>
+          </button>
         </div>
 
         {/* Search box — full width on mobile */}
@@ -543,16 +564,24 @@ export default function OrdersPage() {
         <div className="flex justify-center rounded-2xl border border-slate-200 dark:border-[#162740] bg-white dark:bg-[#0b1322] py-12">
           <Spinner className="h-6 w-6 text-blue-600 dark:text-blue-400" />
         </div>
-      ) : viewMode === "single" ? (
-        /* ── Single Orders View ── */
+      ) : viewMode === "single" || viewMode === "subagents" ? (
+        /* ── Single / Sub-Agent Orders View ── */
         singleOrders.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 dark:border-[#162740] bg-white dark:bg-[#0b1322]">
             <EmptyState
               icon={Search}
-              title={q ? `No orders found for "${q}"` : "No individual orders found"}
+              title={
+                q
+                  ? `No orders found for "${q}"`
+                  : viewMode === "subagents"
+                  ? "No sub-agent orders found"
+                  : "No individual orders found"
+              }
               description={
                 q
                   ? "Check the phone number or adjust your date filter to find this order."
+                  : viewMode === "subagents"
+                  ? "Orders placed by your direct sub-agents will appear here."
                   : "Orders you send will appear here individually."
               }
               action={
@@ -594,6 +623,15 @@ export default function OrdersPage() {
                       <span className="font-mono text-xs font-black text-blue-600 dark:text-blue-400">
                         {orderCode(o.id)}
                       </span>
+                      {viewMode === "subagents" && o.user && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300 border border-violet-500/20 max-w-[140px] truncate"
+                          title={`${o.user.name} (${o.user.email})`}
+                        >
+                          <Users className="h-2.5 w-2.5 shrink-0" />
+                          <span className="truncate">{o.user.name || o.user.email}</span>
+                        </span>
+                      )}
                     </div>
                     <StatusBadge status={o.status} />
                   </div>
@@ -644,7 +682,7 @@ export default function OrdersPage() {
                     </span>
 
                     <div className="flex items-center gap-2">
-                      {renderReportButton(o)}
+                      {viewMode !== "subagents" && renderReportButton(o)}
                       <Link
                         href={`/dashboard/buy-now?phone=${encodeURIComponent(o.phoneNumber)}&network=${encodeURIComponent(o.network)}`}
                         className="inline-flex items-center gap-1 rounded-lg border border-blue-600/25 dark:border-blue-500/30 bg-blue-600/10 dark:bg-blue-500/15 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition"
@@ -685,6 +723,15 @@ export default function OrdersPage() {
                           {orderCode(o.id)}
                         </p>
                         <p className="mt-0.5 text-xs text-slate-400">{formatDateTime(o.createdAt)}</p>
+                        {viewMode === "subagents" && o.user && (
+                          <p
+                            className="mt-1 inline-flex items-center gap-1 rounded bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300 border border-violet-500/20 max-w-[160px] truncate"
+                            title={`${o.user.name} (${o.user.email})`}
+                          >
+                            <Users className="h-2.5 w-2.5 shrink-0" />
+                            <span className="truncate">{o.user.name || o.user.email}</span>
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {o.phoneNumber}
@@ -740,7 +787,9 @@ export default function OrdersPage() {
                         )}
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <div className="flex justify-end gap-1.5">{renderReportButton(o)}</div>
+                        <div className="flex justify-end gap-1.5">
+                          {viewMode !== "subagents" ? renderReportButton(o) : <span className="text-xs text-slate-400">—</span>}
+                        </div>
                       </td>
                     </tr>
                   ))}

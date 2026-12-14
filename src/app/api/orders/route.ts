@@ -437,10 +437,14 @@ export async function GET(request: NextRequest) {
     const network = searchParams.get("network");
     const q = searchParams.get("q");
     const source = searchParams.get("source");
+    const scope = searchParams.get("scope");
     const from = searchParams.get("from");
     const to = searchParams.get("to");
 
-    const where: Record<string, unknown> = { userId: user.id };
+    const isSubagentsScope = scope === "subagents";
+    const where: Record<string, unknown> = isSubagentsScope
+      ? { user: { is: { referredById: user.id } } }
+      : { userId: user.id };
     if (status) where.status = normalizeOrderStatus(status);
     if (network) where.network = network;
     if (source === "API") {
@@ -479,6 +483,9 @@ export async function GET(request: NextRequest) {
         include: {
           dataPackage: {
             select: { name: true },
+          },
+          user: {
+            select: { id: true, name: true, email: true },
           },
           apiCredential: {
             select: { name: true, keyPrefix: true },
@@ -535,12 +542,14 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Queue positions across the user's pending/processing orders
-    const queueRows = await prisma.order.findMany({
-      where: { userId: user.id, status: { in: ["PENDING", "PROCESSING"] } },
-      orderBy: { createdAt: "asc" },
-      select: { id: true },
-    });
+    // Queue positions across the user's pending/processing orders (skip for subagents scope)
+    const queueRows = isSubagentsScope
+      ? []
+      : await prisma.order.findMany({
+          where: { userId: user.id, status: { in: ["PENDING", "PROCESSING"] } },
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        });
     const queueTotal = queueRows.length;
     const positionOf = new Map<number, number>();
     queueRows.forEach((row, index) => positionOf.set(row.id, index + 1));
