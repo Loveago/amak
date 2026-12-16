@@ -443,7 +443,16 @@ export async function GET(request: NextRequest) {
 
     const isSubagentsScope = scope === "subagents";
     const where: Record<string, unknown> = isSubagentsScope
-      ? { user: { is: { referredById: user.id } } }
+      ? {
+          user: {
+            is: {
+              OR: [
+                { referredById: user.id },
+                { parentAgent: { is: { referredById: user.id } } },
+              ],
+            },
+          },
+        }
       : { userId: user.id };
     if (status) where.status = normalizeOrderStatus(status);
     if (network) where.network = network;
@@ -485,7 +494,7 @@ export async function GET(request: NextRequest) {
             select: { name: true },
           },
           user: {
-            select: { id: true, name: true, email: true },
+            select: { id: true, name: true, email: true, referredById: true },
           },
           apiCredential: {
             select: { name: true, keyPrefix: true },
@@ -565,6 +574,7 @@ export async function GET(request: NextRequest) {
         failureReason: sanitizeCustomerRefundNote(order.failureReason, order.amount),
         queuePosition: positionOf.get(order.id) ?? null,
         queueTotal,
+        downlineLevel: isSubagentsScope ? (order.user?.referredById === user.id ? 1 : 2) : null,
       };
     });
 

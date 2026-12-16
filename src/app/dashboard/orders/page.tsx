@@ -85,6 +85,7 @@ interface UserOrderRow {
   completedAt?: string | null;
   batch?: { id: string; batchCode: string; status: string } | null;
   user?: { id: string; name: string; email: string } | null;
+  downlineLevel?: number | null;
   deliveryReports?: { id: string; seq?: number; status: string; proofImageMime?: string | null }[];
   _hasReportedLocally?: boolean;
 }
@@ -581,7 +582,7 @@ export default function OrdersPage() {
                 q
                   ? "Check the phone number or adjust your date filter to find this order."
                   : viewMode === "subagents"
-                  ? "Orders placed by your direct sub-agents will appear here."
+                  ? "Orders placed by your sub-agents (up to 2 levels deep) will appear here."
                   : "Orders you send will appear here individually."
               }
               action={
@@ -625,10 +626,11 @@ export default function OrdersPage() {
                       </span>
                       {viewMode === "subagents" && o.user && (
                         <span
-                          className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300 border border-violet-500/20 max-w-[140px] truncate"
-                          title={`${o.user.name} (${o.user.email})`}
+                          className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300 border border-violet-500/20 max-w-[160px] truncate"
+                          title={`Level ${o.downlineLevel ?? 1}: ${o.user.name} (${o.user.email})`}
                         >
                           <Users className="h-2.5 w-2.5 shrink-0" />
+                          {o.downlineLevel ? <span className="font-mono opacity-80">L{o.downlineLevel}</span> : null}
                           <span className="truncate">{o.user.name || o.user.email}</span>
                         </span>
                       )}
@@ -725,10 +727,11 @@ export default function OrdersPage() {
                         <p className="mt-0.5 text-xs text-slate-400">{formatDateTime(o.createdAt)}</p>
                         {viewMode === "subagents" && o.user && (
                           <p
-                            className="mt-1 inline-flex items-center gap-1 rounded bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300 border border-violet-500/20 max-w-[160px] truncate"
-                            title={`${o.user.name} (${o.user.email})`}
+                            className="mt-1 inline-flex items-center gap-1 rounded bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300 border border-violet-500/20 max-w-[175px] truncate"
+                            title={`Level ${o.downlineLevel ?? 1}: ${o.user.name} (${o.user.email})`}
                           >
                             <Users className="h-2.5 w-2.5 shrink-0" />
+                            {o.downlineLevel ? <span className="font-mono opacity-80">L{o.downlineLevel}</span> : null}
                             <span className="truncate">{o.user.name || o.user.email}</span>
                           </p>
                         )}
