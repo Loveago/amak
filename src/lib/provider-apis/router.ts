@@ -11,8 +11,12 @@ import {
   GrandTechClient, GrandTechHttpError, GRANDTECH_BASE_URL, GRANDTECH_POLL_INTERVAL_SECONDS,
   grandtechNetwork, grandtechTransactionStatus, type GrandTechNetwork,
 } from "./grandtech";
+import {
+  DataHubNetClient, DataHubNetHttpError, DATAHUBNET_BASE_URL, DATAHUBNET_POLL_INTERVAL_SECONDS,
+  datahubnetNetwork, datahubnetTransactionStatus, type DataHubNetNetwork,
+} from "./datahubnet";
 import { GRANDTECH_AFA_SETTING } from "../grandtech-afa-config";
-import type { ProviderRoutingConfig, ProviderType, ProviderDispatchResult, ElitnutConfig, GrandTechConfig } from "./types";
+import type { ProviderRoutingConfig, ProviderType, ProviderDispatchResult, ElitnutConfig, GrandTechConfig, DataHubNetConfig } from "./types";
 
 /**
  * Standard Ghanaian network keys supported in routing
@@ -29,6 +33,7 @@ function normalizeRouteProvider(raw: string): ProviderType {
   const val = raw.trim().toUpperCase();
   if (val === "MANUAL") return "MANUAL";
   if (val === "GRANDTECH" || val === "GRANDAPI") return "GRANDTECH";
+  if (val === "DATAHUBNET") return "DATAHUBNET";
   return "ELITNUT";
 }
 
@@ -87,6 +92,10 @@ export async function getProviderRoutingConfig(): Promise<ProviderRoutingConfig>
       enabled: getVal("grandtech_enabled", "true") === "true",
       apiKey: grandtechKey,
     },
+    datahubnet: {
+      enabled: getVal("datahubnet_enabled", "true") === "true",
+      apiKey: (getVal("datahubnet_api_key").trim() || process.env.DATAHUBNET_API_KEY || "").trim(),
+    },
   };
 }
 
@@ -105,6 +114,13 @@ export function isGrandTechActive(grandtech: GrandTechConfig): boolean {
 }
 
 /**
+ * Check if DataHubNet integration is configured with an active API key
+ */
+export function isDataHubNetActive(datahubnet: DataHubNetConfig): boolean {
+  return datahubnet.enabled && Boolean(datahubnet.apiKey && datahubnet.apiKey.trim().length > 0);
+}
+
+/**
  * Determines whether auto-dispatch should trigger on order creation.
  * If provider routing master switch is disabled, returns false.
  */
@@ -112,7 +128,7 @@ export function shouldAutoDispatch(config: ProviderRoutingConfig): boolean {
   if (!config.enabled) {
     return false;
   }
-  return config.autoDispatch || isElitnutActive(config.elitnut) || isGrandTechActive(config.grandtech);
+  return config.autoDispatch || isElitnutActive(config.elitnut) || isGrandTechActive(config.grandtech) || isDataHubNetActive(config.datahubnet);
 }
 
 /**
@@ -232,7 +248,9 @@ export async function dispatchOrder(
       ? "ELITNUT"
       : order.providerReference.startsWith("GRANDTECH:")
         ? "GRANDTECH"
-        : "MANUAL";
+        : order.providerReference.startsWith("DATAHUBNET:")
+          ? "DATAHUBNET"
+          : "MANUAL";
     return {
       success: true,
       provider: existingProvider,
@@ -335,6 +353,87 @@ export async function dispatchOrder(
         method: "POST",
         requestPayload: { action: "placeOrder", request_id: `abk-ord-${order.id}`, network: gtNetwork, recipientNumber: phone, volumeGb: order.gbAmount },
         statusCode: error instanceof GrandTechHttpError ? error.status : undefined,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : message,
+        durationMs: Date.now() - start,
+      });
+      return rejected
+        ? { success: false, provider, error: message }
+        : { success: true, provider, providerReference: tempRef, status: order.status };
+    }
+  }
+
+  if (provider === "DATAHUBNET") {
+    if (!isDataHubNetActive(config.datahubnet)) {
+      return { success: false, provider, error: "DataHubNet is disabled or missing its API key." };
+    }
+
+    let dhNetwork: DataHubNetNetwork;
+    let phone: string;
+    try {
+      phone = normalizeGhanaPhoneNumber(order.phoneNumber);
+      if (!/^0\d{9}$/.test(phone) || !Number.isFinite(order.gbAmount) || order.gbAmount <= 0) {
+        throw new Error("DataHubNet requires a valid Ghanaian number and a positive package size.");
+      }
+      dhNetwork = datahubnetNetwork(order.network, order.dataPackage?.name || order.dataPackage?.description);
+    } catch (error) {
+      return { success: false, provider, error: (error as Error).message };
+    }
+
+    const tempRef = `DATAHUBNET:PENDING:${randomUUID()}`;
+    const reserved = await prisma.order.updateMany({
+      where: { id: order.id, status: order.status, providerReference: null, exportBatchId: null, isSandbox: false },
+      data: { provider, providerReference: tempRef, failureReason: null },
+    });
+    if (!reserved.count) return { success: false, provider, error: "Order cannot be dispatched again." };
+
+    const client = new DataHubNetClient(config.datahubnet.apiKey);
+    const start = Date.now();
+    const orderRef = `abk-ord-${order.id}`;
+    try {
+      const result = await client.submitOrder(dhNetwork, phone, order.gbAmount, orderRef);
+      const finalRef = `DATAHUBNET:${result.reference}`;
+      await prisma.order.updateMany({
+        where: { id: order.id, providerReference: tempRef },
+        data: { providerReference: finalRef },
+      });
+      await changeOrderStatus(
+        orderId,
+        "PROCESSING",
+        "Submitted for delivery",
+        { id: "system", label: "Automated Gateway" },
+        { expectedStatus: order.status, force: true }
+      );
+      await recordOrderApiLog({
+        orderId,
+        provider,
+        providerReference: finalRef,
+        action: "SUBMIT_ORDER",
+        endpoint: `${DATAHUBNET_BASE_URL}/api/v1/placeOrder/`,
+        method: "POST",
+        requestPayload: result.requestBody,
+        responsePayload: result.payload,
+        statusCode: result.statusCode,
+        success: true,
+        durationMs: Date.now() - start,
+      });
+      return { success: true, provider, providerReference: finalRef, status: "PROCESSING" };
+    } catch (error) {
+      const rejected = error instanceof DataHubNetHttpError && error.rejected;
+      const message = rejected ? (error.message || "Delivery request was rejected.") : "Submission unconfirmed. Awaiting delivery status.";
+      await prisma.order.updateMany({
+        where: { id: order.id, providerReference: tempRef, status: order.status },
+        data: { failureReason: message, ...(rejected ? { providerReference: null } : {}) },
+      });
+      await recordOrderApiLog({
+        orderId,
+        provider,
+        providerReference: tempRef,
+        action: "SUBMIT_ORDER",
+        endpoint: `${DATAHUBNET_BASE_URL}/api/v1/placeOrder/`,
+        method: "POST",
+        requestPayload: { phone, network: dhNetwork, capacity: order.gbAmount, reference: orderRef },
+        statusCode: error instanceof DataHubNetHttpError ? error.status : undefined,
         success: false,
         errorMessage: error instanceof Error ? error.message : message,
         durationMs: Date.now() - start,
@@ -529,6 +628,77 @@ export async function syncGrandTechOrder(
     await recordOrderApiLog({
       ...log,
       statusCode: error instanceof GrandTechHttpError ? error.status : undefined,
+      success: false,
+      errorMessage: message,
+      durationMs: Date.now() - start,
+    });
+    return { changed: false, error: message };
+  }
+}
+
+/** Reconcile a referenced DataHubNet transaction without resubmitting it. */
+export async function syncDataHubNetOrder(
+  orderIdOrRecord: number | { id: number },
+  actorLabel = "Automatic Status Poller",
+  options: { forceCheck?: boolean } = {}
+): Promise<{ changed: boolean; previousStatus?: string; newStatus?: string; error?: string }> {
+  const orderId = typeof orderIdOrRecord === "number" ? orderIdOrRecord : orderIdOrRecord.id;
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (
+    !order?.providerReference?.startsWith("DATAHUBNET:") ||
+    order.providerReference.startsWith("DATAHUBNET:PENDING:") ||
+    !["PENDING", "PROCESSING"].includes(order.status)
+  ) {
+    return { changed: false };
+  }
+
+  const cutoff = Date.now() - DATAHUBNET_POLL_INTERVAL_SECONDS * 1000;
+  if (!options.forceCheck && order.updatedAt.getTime() > cutoff) return { changed: false };
+
+  const config = await getProviderRoutingConfig();
+  if (!isDataHubNetActive(config.datahubnet)) return { changed: false, error: "DataHubNet is not configured." };
+
+  const claimed = await prisma.order.updateMany({
+    where: { id: orderId, updatedAt: order.updatedAt, status: order.status, providerReference: order.providerReference },
+    data: { updatedAt: new Date() },
+  });
+  if (!claimed.count) return { changed: false };
+
+  const remoteRef = order.providerReference.slice("DATAHUBNET:".length);
+  const start = Date.now();
+  const log = {
+    orderId,
+    provider: "DATAHUBNET",
+    providerReference: order.providerReference,
+    action: "SYNC_ORDER",
+    endpoint: `${DATAHUBNET_BASE_URL}/api/v1/check-status/${encodeURIComponent(remoteRef)}`,
+    method: "GET",
+  };
+  try {
+    const result = await new DataHubNetClient(config.datahubnet.apiKey).getOrder(remoteRef);
+    const status = datahubnetTransactionStatus(result.payload);
+    await recordOrderApiLog({
+      ...log,
+      responsePayload: result.payload,
+      statusCode: result.statusCode,
+      success: true,
+      durationMs: Date.now() - start,
+    });
+    if (!status || status === order.status) return { changed: false };
+
+    const { changed } = await changeOrderStatus(
+      orderId,
+      status,
+      `Delivery status updated to ${status.toLowerCase()}`,
+      { id: "system", label: actorLabel },
+      { expectedStatus: order.status, force: true }
+    );
+    return { changed, previousStatus: order.status, newStatus: changed ? status : order.status };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "DataHubNet status lookup failed.";
+    await recordOrderApiLog({
+      ...log,
+      statusCode: error instanceof DataHubNetHttpError ? error.status : undefined,
       success: false,
       errorMessage: message,
       durationMs: Date.now() - start,

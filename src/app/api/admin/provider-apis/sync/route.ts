@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStaff } from "@/lib/auth";
-import { syncElitnutOrder, syncGrandTechOrder, syncBigwindataOrder, syncGhconnectOrder, syncBigwinTelecelOrder } from "@/lib/provider-apis/router";
+import { syncElitnutOrder, syncGrandTechOrder, syncDataHubNetOrder, syncBigwindataOrder, syncGhconnectOrder, syncBigwinTelecelOrder } from "@/lib/provider-apis/router";
 import { handleRouteError } from "@/lib/api-helpers";
 
 export async function POST(request: NextRequest) {
@@ -14,6 +14,7 @@ export async function POST(request: NextRequest) {
         OR: [
           { providerReference: { startsWith: "ELITNUT:" } },
           { providerReference: { startsWith: "GRANDTECH:" } },
+          { providerReference: { startsWith: "DATAHUBNET:" } },
           { providerReference: { startsWith: "BIGWIN:" } },
           { providerReference: { startsWith: "GHC:" } },
           { providerReference: { startsWith: "BWTEL:" } },
@@ -34,6 +35,8 @@ export async function POST(request: NextRequest) {
         res = await syncElitnutOrder(order, `Manual sync by ${actor.email}`, { forceCheck: true });
       } else if (order.providerReference?.startsWith("GRANDTECH:")) {
         res = await syncGrandTechOrder(order, `Manual sync by ${actor.email}`, { forceCheck: true });
+      } else if (order.providerReference?.startsWith("DATAHUBNET:")) {
+        res = await syncDataHubNetOrder(order, `Manual sync by ${actor.email}`, { forceCheck: true });
       } else if (order.providerReference?.startsWith("BWTEL:")) {
         res = await syncBigwinTelecelOrder(order, `Manual sync by ${actor.email}`, { forceCheck: true });
       } else if (order.providerReference?.startsWith("GHC:")) {

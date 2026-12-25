@@ -1,4 +1,4 @@
-export type ProviderType = "MANUAL" | "ELITNUT" | "GRANDTECH" | (string & {});
+export type ProviderType = "MANUAL" | "ELITNUT" | "GRANDTECH" | "DATAHUBNET" | (string & {});
 
 export interface ElitnutConfig {
   enabled: boolean;
@@ -10,6 +10,11 @@ export interface GrandTechConfig {
   apiKey: string;
 }
 
+export interface DataHubNetConfig {
+  enabled: boolean;
+  apiKey: string;
+}
+
 export interface ProviderRoutingConfig {
   enabled: boolean; // Master switch: if false, everything is manual export
   defaultProvider: ProviderType;
@@ -17,6 +22,7 @@ export interface ProviderRoutingConfig {
   networkRoutes: Record<string, ProviderType>; // e.g. { "MTN": "ELITNUT", "TELECEL": "GRANDTECH", ... }
   elitnut: ElitnutConfig;
   grandtech: GrandTechConfig;
+  datahubnet: DataHubNetConfig;
   customProviders?: Record<string, unknown>;
   [key: string]: any;
 }

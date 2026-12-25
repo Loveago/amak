@@ -369,6 +369,8 @@ export const settingsSchema = z.object({
   // GrandTech Data Settings
   grandtech_enabled: z.enum(["true", "false"]).optional(),
   grandtech_api_key: z.string().max(512).optional(),
+  datahubnet_enabled: z.enum(["true", "false"]).optional(),
+  datahubnet_api_key: z.string().max(512).optional(),
 
   // GHConnect Settings
   ghconnect_enabled: z.enum(["true", "false"]).optional(),

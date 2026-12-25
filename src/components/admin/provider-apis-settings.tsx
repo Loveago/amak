@@ -41,8 +41,10 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
   const [syncing, setSyncing] = React.useState(false);
   const [testingConnection, setTestingConnection] = React.useState(false);
   const [testingGrandTech, setTestingGrandTech] = React.useState(false);
+  const [testingDataHubNet, setTestingDataHubNet] = React.useState(false);
   const [showElitnutKey, setShowElitnutKey] = React.useState(false);
   const [showGrandTechKey, setShowGrandTechKey] = React.useState(false);
+  const [showDataHubNetKey, setShowDataHubNetKey] = React.useState(false);
   const [testResult, setTestResult] = React.useState<{
     provider: string;
     message: string;
@@ -52,6 +54,7 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
   const isRoutingEnabled = settings.provider_routing_enabled === "true";
   const isElitnutEnabled = settings.elitnut_enabled !== "false";
   const isGrandTechEnabled = settings.grandtech_enabled !== "false";
+  const isDataHubNetEnabled = settings.datahubnet_enabled !== "false";
   const applyElitnutAllPreset = () => {
     setSettings((s) => ({
       ...s,
@@ -129,6 +132,25 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
       setTestResult({ provider: "GrandCodes", message: (error as Error).message, success: false });
     } finally {
       setTestingGrandTech(false);
+    }
+  };
+
+  const testDataHubNetConnection = async () => {
+    setTestingDataHubNet(true);
+    setTestResult(null);
+    try {
+      const response = await fetch("/api/admin/provider-apis/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "DATAHUBNET", apiKey: settings.datahubnet_api_key }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "DataHubNet connection test failed.");
+      setTestResult({ provider: "DataHubNet", message: "DataHubNet API is reachable and authenticated.", success: true });
+    } catch (error) {
+      setTestResult({ provider: "DataHubNet", message: (error as Error).message, success: false });
+    } finally {
+      setTestingDataHubNet(false);
     }
   };
 
@@ -367,6 +389,7 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                 <th className="py-2.5 px-3 font-medium">Network / Bundle Type</th>
                 <th className="py-2.5 px-3 font-medium text-center">Elitnut API</th>
                 <th className="py-2.5 px-3 font-medium text-center">GrandCodes API</th>
+                <th className="py-2.5 px-3 font-medium text-center">DataHubNet API</th>
                 <th className="py-2.5 px-3 font-medium text-center">Manual File Export</th>
                 <th className="py-2.5 px-3 font-medium text-right">Active Mode</th>
               </tr>
@@ -380,7 +403,9 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                     ? "MANUAL"
                     : rawVal === "GRANDTECH"
                       ? "GRANDTECH"
-                      : "ELITNUT";
+                      : rawVal === "DATAHUBNET"
+                        ? "DATAHUBNET"
+                        : "ELITNUT";
 
                 return (
                   <tr key={row.key} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
@@ -410,7 +435,7 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                       </label>
                     </td>
 
-                    {/* 2. GrandTech Option */}
+                    {/* 2. GrandCodes Option */}
                     <td className="py-3 px-3 text-center">
                       <label className="inline-flex items-center gap-1.5 cursor-pointer">
                         <input
@@ -425,6 +450,25 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                         />
                         <span className="text-indigo-700 dark:text-indigo-400 font-medium text-xs">
                           GrandCodes API
+                        </span>
+                      </label>
+                    </td>
+
+                    {/* 3. DataHubNet Option */}
+                    <td className="py-3 px-3 text-center">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name={settingKey}
+                          value="DATAHUBNET"
+                          checked={currentVal === "DATAHUBNET"}
+                          onChange={() =>
+                            setSettings((s) => ({ ...s, [settingKey]: "DATAHUBNET" }))
+                          }
+                          className="text-cyan-600 focus:ring-cyan-500"
+                        />
+                        <span className="text-cyan-700 dark:text-cyan-400 font-medium text-xs">
+                          DataHubNet API
                         </span>
                       </label>
                     </td>
@@ -457,6 +501,10 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
                       ) : currentVal === "GRANDTECH" ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 font-semibold">
                           ⚡ GrandCodes API
+                        </span>
+                      ) : currentVal === "DATAHUBNET" ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300 font-semibold">
+                          ⚡ DataHubNet API
                         </span>
                       ) : (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -640,6 +688,85 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
           <div className="flex items-end">
             <Button type="button" variant="outline" size="sm" onClick={testGrandTechConnection} disabled={testingGrandTech}>
               {testingGrandTech ? "Checking…" : "Test GrandCodes connection"}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. DataHubNet Gateway Configuration */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 flex items-center justify-center text-cyan-600 shadow-sm">
+              <Server className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                  DataHubNet Gateway
+                </h3>
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-cyan-100 text-cyan-800 dark:bg-cyan-950/80 dark:text-cyan-300">
+                  REST
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Dispense MTN, MTN Xpress, Telecel, or AirtelTigo orders via DataHubNet (`datahubnet.online`).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Enable DataHubNet:</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isDataHubNetEnabled}
+              onClick={() =>
+                setSettings((s) => ({
+                  ...s,
+                  datahubnet_enabled: isDataHubNetEnabled ? "false" : "true",
+                }))
+              }
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                isDataHubNetEnabled ? "bg-cyan-600" : "bg-slate-300 dark:bg-slate-700"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                  isDataHubNetEnabled ? "left-[22px]" : "left-0.5"
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="space-y-1.5">
+            <Label>DataHubNet API Key (`Authorization: Api-Key ...`)</Label>
+            <div className="relative">
+              <Input
+                type={showDataHubNetKey ? "text" : "password"}
+                placeholder={settings.datahubnet_key_configured === "true" ? "Key configured · enter to replace" : "Enter your DataHubNet API key"}
+                value={settings.datahubnet_api_key ?? ""}
+                onChange={(e) => setSettings((s) => ({ ...s, datahubnet_api_key: e.target.value }))}
+                className="pr-10 font-mono text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowDataHubNetKey(!showDataHubNetKey)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showDataHubNetKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Select <strong>DataHubNet API</strong> for any network in the routing matrix above, then click Save Settings.
+            </p>
+          </div>
+
+          <div className="flex items-end">
+            <Button type="button" variant="outline" size="sm" onClick={testDataHubNetConnection} disabled={testingDataHubNet}>
+              {testingDataHubNet ? "Checking…" : "Test DataHubNet connection"}
             </Button>
           </div>
         </div>

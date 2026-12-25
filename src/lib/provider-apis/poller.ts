@@ -1,6 +1,6 @@
 import { ELITNUT_POLL_INTERVAL_SECONDS } from "./elitnut";
 import { prisma } from "../prisma";
-import { syncElitnutOrder, syncGrandTechOrder } from "./router";
+import { syncElitnutOrder, syncGrandTechOrder, syncDataHubNetOrder } from "./router";
 
 /**
  * Self-scheduling background poller for in-flight Elitnut orders.
@@ -78,6 +78,29 @@ export function startProviderSyncPoller() {
             await syncGrandTechOrder(order, "Automatic Background Poller");
           } catch (err: any) {
             console.error(`[ProviderSyncPoller] Error syncing GrandTech order #${order.id}:`, err?.message || err);
+          }
+        }
+      }
+
+      // Find in-flight DataHubNet orders (PENDING or PROCESSING) and sync their status
+      const inFlightDataHubNetOrders = await prisma.order.findMany({
+        where: {
+          status: { in: ["PENDING", "PROCESSING"] },
+          providerReference: { startsWith: "DATAHUBNET:" },
+          NOT: { providerReference: { startsWith: "DATAHUBNET:PENDING:" } },
+          updatedAt: { lte: cutoffTime },
+        },
+        take: 100,
+        orderBy: { updatedAt: "asc" },
+      });
+
+      if (inFlightDataHubNetOrders.length > 0) {
+        console.log(`[ProviderSyncPoller] Syncing ${inFlightDataHubNetOrders.length} in-flight DataHubNet order(s)...`);
+        for (const order of inFlightDataHubNetOrders) {
+          try {
+            await syncDataHubNetOrder(order, "Automatic Background Poller");
+          } catch (err: any) {
+            console.error(`[ProviderSyncPoller] Error syncing DataHubNet order #${order.id}:`, err?.message || err);
           }
         }
       }
