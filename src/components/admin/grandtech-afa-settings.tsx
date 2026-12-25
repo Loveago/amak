@@ -23,7 +23,7 @@ export function GrandTechAfaSettings() {
     async function load() {
       try {
         const response = await fetch(endpoint, { signal: controller.signal });
-        if (!response.ok) throw new Error("Could not load GrandTech AFA settings.");
+        if (!response.ok) throw new Error("Could not load GrandCodes AFA settings.");
         setSaved(await response.json());
       } catch (error) {
         if (!controller.signal.aborted) setError((error as Error).message);
@@ -48,12 +48,11 @@ export function GrandTechAfaSettings() {
         body: JSON.stringify({ apiKey }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not fetch GrandTech AFA prices.");
+      if (!response.ok) throw new Error(result.error || "Could not verify GrandCodes AFA key.");
       const available: GrandTechAfaPrice[] = result.tiers;
       setTiers(available);
-      if (available.length === 1) setPriceId(available[0].id);
-      else if (!apiKey.trim() && available.some(({ id }) => id === saved.priceId)) setPriceId(saved.priceId);
-      if (!available.length) setNotice("GrandTech returned no AFA price tiers for this key.");
+      if (available.length >= 1) setPriceId(available[0].id);
+      setNotice("GrandCodes AFA key verified.");
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -69,13 +68,13 @@ export function GrandTechAfaSettings() {
       const response = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey, priceId }),
+        body: JSON.stringify({ apiKey, priceId: priceId || saved.priceId || "grandcodes" }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not save GrandTech AFA settings.");
+      if (!response.ok) throw new Error(result.error || "Could not save GrandCodes AFA settings.");
       setSaved(result);
       setApiKey("");
-      setNotice("GrandTech AFA settings saved.");
+      setNotice("GrandCodes AFA settings saved.");
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -86,19 +85,19 @@ export function GrandTechAfaSettings() {
   return (
     <section aria-labelledby="grandtech-afa-heading" className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div>
-        <h3 id="grandtech-afa-heading" className="text-base font-semibold">GrandTech AFA</h3>
+        <h3 id="grandtech-afa-heading" className="text-base font-semibold">GrandCodes AFA</h3>
         <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-          Fetch the AFA pricing for your GrandTech account and choose the tier ABK should use for paid registrations.
+          Configure your GrandCodes API key for paid MTN AFA registrations (uses your GrandCodes agent AFA price).
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1 space-y-1.5">
-          <Label htmlFor="grandtech-afa-key">GrandTech API key</Label>
+          <Label htmlFor="grandtech-afa-key">GrandCodes API key</Label>
           <Input
             id="grandtech-afa-key"
             type="password"
             autoComplete="off"
-            placeholder={saved.keyConfigured ? "Key configured · enter to replace" : "Enter your GrandTech key"}
+            placeholder={saved.keyConfigured ? "Key configured · enter to replace (or uses Gateway key)" : "Enter your GrandCodes key"}
             value={apiKey}
             maxLength={512}
             disabled={Boolean(pending)}
@@ -112,7 +111,7 @@ export function GrandTechAfaSettings() {
           />
         </div>
         <Button variant="outline" disabled={Boolean(pending) || (!apiKey.trim() && !saved.keyConfigured)} onClick={fetchTiers}>
-          {pending === "fetch" ? "Fetching…" : "Fetch price tiers"}
+          {pending === "fetch" ? "Verifying…" : "Verify AFA key"}
         </Button>
       </div>
 
@@ -145,8 +144,8 @@ export function GrandTechAfaSettings() {
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       {notice && <p role="status" className="text-sm text-slate-600 dark:text-slate-400">{notice}</p>}
 
-      <Button disabled={Boolean(pending) || !priceId} onClick={save}>
-        {pending === "save" ? "Saving…" : "Save GrandTech setup"}
+      <Button disabled={Boolean(pending) || (!apiKey.trim() && !saved.keyConfigured)} onClick={save}>
+        {pending === "save" ? "Saving…" : "Save GrandCodes AFA setup"}
       </Button>
     </section>
   );

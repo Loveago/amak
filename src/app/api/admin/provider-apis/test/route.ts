@@ -14,13 +14,13 @@ export async function POST(request: NextRequest) {
 
     if (provider === "GRANDTECH") {
       const key = (typeof body?.apiKey === "string" && body.apiKey.trim()) || config.grandtech.apiKey;
-      if (!key) return apiError(400, "Enter your GrandTech API key first.");
+      if (!key) return apiError(400, "Enter your GrandCodes API key first.");
 
       try {
         const result = await new GrandTechClient(key).balance();
         return NextResponse.json({ success: true, payload: result.payload });
       } catch (error) {
-        return apiError(502, error instanceof GrandTechHttpError ? error.message : "GrandTech could not be reached.");
+        return apiError(502, error instanceof GrandTechHttpError ? error.message : "GrandCodes could not be reached.");
       }
     }
 

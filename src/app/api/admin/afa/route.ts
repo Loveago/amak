@@ -47,7 +47,7 @@ export async function PATCH(request: NextRequest) {
     if (!existing) return apiError(404, "AFA registration not found");
 
     if (existing.grandTechState === "SUBMITTING" || existing.grandTechState === "SUBMITTED") {
-      return apiError(409, "GrandTech is processing this registration. Wait for its status to update.");
+      return apiError(409, "GrandCodes is processing this registration. Wait for its status to update.");
     }
 
     const updated = await prisma.$transaction(async (tx) => {

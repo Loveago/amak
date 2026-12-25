@@ -267,7 +267,7 @@ export async function dispatchOrder(
 
   if (provider === "GRANDTECH") {
     if (!isGrandTechActive(config.grandtech)) {
-      return { success: false, provider, error: "GrandTech is disabled or missing its API key." };
+      return { success: false, provider, error: "GrandCodes is disabled or missing its API key." };
     }
 
     let gtNetwork: GrandTechNetwork;
@@ -275,7 +275,7 @@ export async function dispatchOrder(
     try {
       phone = normalizeGhanaPhoneNumber(order.phoneNumber);
       if (!/^0\d{9}$/.test(phone) || !Number.isFinite(order.gbAmount) || order.gbAmount <= 0) {
-        throw new Error("GrandTech requires a valid Ghanaian number and a positive package size.");
+        throw new Error("GrandCodes requires a valid Ghanaian number and a positive package size.");
       }
       gtNetwork = grandtechNetwork(order.network);
     } catch (error) {
@@ -292,7 +292,7 @@ export async function dispatchOrder(
     const client = new GrandTechClient(config.grandtech.apiKey);
     const start = Date.now();
     try {
-      const result = await client.submitOrder(gtNetwork, phone, order.gbAmount);
+      const result = await client.submitOrder(gtNetwork, phone, order.gbAmount, `abk-ord-${order.id}`);
       const finalRef = result.orderId ? `GRANDTECH:${result.orderId}` : tempRef;
       await prisma.order.updateMany({
         where: { id: order.id, providerReference: tempRef },
@@ -310,7 +310,7 @@ export async function dispatchOrder(
         provider,
         providerReference: finalRef,
         action: "SUBMIT_ORDER",
-        endpoint: `${GRANDTECH_BASE_URL}/api/orders`,
+        endpoint: GRANDTECH_BASE_URL,
         method: "POST",
         requestPayload: result.requestBody,
         responsePayload: result.payload,
@@ -331,9 +331,9 @@ export async function dispatchOrder(
         provider,
         providerReference: tempRef,
         action: "SUBMIT_ORDER",
-        endpoint: `${GRANDTECH_BASE_URL}/api/orders`,
+        endpoint: GRANDTECH_BASE_URL,
         method: "POST",
-        requestPayload: { network: gtNetwork, phone, gbAmount: order.gbAmount },
+        requestPayload: { action: "placeOrder", request_id: `abk-ord-${order.id}`, network: gtNetwork, recipientNumber: phone, volumeGb: order.gbAmount },
         statusCode: error instanceof GrandTechHttpError ? error.status : undefined,
         success: false,
         errorMessage: error instanceof Error ? error.message : message,
@@ -486,7 +486,7 @@ export async function syncGrandTechOrder(
   if (!options.forceCheck && order.updatedAt.getTime() > cutoff) return { changed: false };
 
   const config = await getProviderRoutingConfig();
-  if (!isGrandTechActive(config.grandtech)) return { changed: false, error: "GrandTech is not configured." };
+  if (!isGrandTechActive(config.grandtech)) return { changed: false, error: "GrandCodes is not configured." };
 
   const claimed = await prisma.order.updateMany({
     where: { id: orderId, updatedAt: order.updatedAt, status: order.status, providerReference: order.providerReference },
@@ -501,8 +501,8 @@ export async function syncGrandTechOrder(
     provider: "GRANDTECH",
     providerReference: order.providerReference,
     action: "SYNC_ORDER",
-    endpoint: `${GRANDTECH_BASE_URL}/api/orders/${encodeURIComponent(remoteId)}`,
-    method: "GET",
+    endpoint: GRANDTECH_BASE_URL,
+    method: "POST",
   };
   try {
     const result = await new GrandTechClient(config.grandtech.apiKey).getOrder(remoteId);
@@ -525,7 +525,7 @@ export async function syncGrandTechOrder(
     );
     return { changed, previousStatus: order.status, newStatus: changed ? status : order.status };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "GrandTech status lookup failed.";
+    const message = error instanceof Error ? error.message : "GrandCodes status lookup failed.";
     await recordOrderApiLog({
       ...log,
       statusCode: error instanceof GrandTechHttpError ? error.status : undefined,

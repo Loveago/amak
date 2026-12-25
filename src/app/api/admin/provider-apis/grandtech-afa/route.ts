@@ -8,7 +8,7 @@ import { GRANDTECH_AFA_SETTING, grandTechKeySchema, readGrandTechAfaSettings } f
 import { GrandTechAfaClient, GrandTechAfaError } from "@/lib/provider-apis/grandtech-afa";
 
 const keyInput = z.object({ apiKey: grandTechKeySchema.optional() });
-const setupInput = keyInput.extend({ priceId: z.string().uuid() });
+const setupInput = keyInput.extend({ priceId: z.string().trim().min(1).optional() });
 
 function publicSettings(config: { key: string; priceId: string }) {
   return { keyConfigured: Boolean(config.key), priceId: config.priceId };
@@ -20,15 +20,15 @@ async function pricesFor(key: string) {
   } catch (error) {
     if (error instanceof GrandTechAfaError) {
       if (error.status === 401 || error.status === 403) {
-        return { error: apiError(422, "GrandTech rejected the API key.") };
+        return { error: apiError(422, "GrandCodes rejected the API key.") };
       }
       if (error.status === 429) {
-        const response = apiError(429, "GrandTech rate limit reached. Try again shortly.");
+        const response = apiError(429, "GrandCodes rate limit reached. Try again shortly.");
         if (error.retryAfter) response.headers.set("Retry-After", error.retryAfter);
         return { error: response };
       }
     }
-    return { error: apiError(502, "Could not fetch AFA price tiers from GrandTech.") };
+    return { error: apiError(502, "Could not connect to GrandCodes AFA API.") };
   }
 }
 
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     await requireAdmin();
     const { apiKey } = keyInput.parse(await request.json());
     const key = apiKey || (await readGrandTechAfaSettings()).key;
-    if (!key) return apiError(400, "Enter a GrandTech API key to fetch price tiers.");
+    if (!key) return apiError(400, "Enter a GrandCodes API key to verify.");
     const result = await pricesFor(key);
     if (result.error) return result.error;
     return NextResponse.json({ tiers: result.tiers });
@@ -60,15 +60,13 @@ export async function PATCH(request: NextRequest) {
     const actor = await requireAdmin();
     const { apiKey, priceId } = setupInput.parse(await request.json());
     const key = apiKey || (await readGrandTechAfaSettings()).key;
-    if (!key) return apiError(400, "Enter a GrandTech API key first.");
+    if (!key) return apiError(400, "Enter a GrandCodes API key first.");
 
-    // Verify that the selected tier belongs to this key before replacing the active configuration.
     const result = await pricesFor(key);
     if (result.error) return result.error;
-    const tier = result.tiers.find(({ id }) => id === priceId);
-    if (!tier) return apiError(422, "This tier is no longer available. Fetch price tiers again.");
+    const resolvedPriceId = priceId || result.tiers[0]?.id || "grandcodes";
 
-    const config = { key, priceId };
+    const config = { key, priceId: resolvedPriceId };
     const value = JSON.stringify(config);
     await prisma.systemSetting.upsert({
       where: { key: GRANDTECH_AFA_SETTING },

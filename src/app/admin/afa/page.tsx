@@ -295,7 +295,7 @@ export default function AdminAfaPage() {
                       </span>
                       {r.grandTechState && (
                         <div className="mt-1 text-[11px] text-[#496056] dark:text-[#a5bdb0]">
-                          GrandTech: {r.grandTechState === "REVIEW" ? "Needs review" : r.grandTechState}
+                          GrandCodes: {r.grandTechState === "REVIEW" ? "Needs review" : r.grandTechState}
                           {r.grandTechIssue && <p>{r.grandTechIssue}</p>}
                           {r.grandTechAfaId && <p className="font-mono break-all">{r.grandTechAfaId}</p>}
                         </div>

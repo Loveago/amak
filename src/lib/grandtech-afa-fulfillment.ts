@@ -29,7 +29,7 @@ export function schedulePaidAfa(id: string) {
     try {
       await submitPaidAfa(id);
     } catch {
-      console.error("GrandTech AFA submission worker failed.");
+      console.error("GrandCodes AFA submission worker failed.");
     }
   });
 }
@@ -64,8 +64,8 @@ export async function submitPaidAfa(id: string): Promise<void> {
   } catch (error) {
     const rateLimited = error instanceof GrandTechAfaError && error.status === 429;
     const issue = error instanceof GrandTechAfaError
-      ? `GrandTech HTTP ${error.status}`
-      : "GrandTech submission outcome could not be confirmed";
+      ? `GrandCodes HTTP ${error.status}`
+      : "GrandCodes submission outcome could not be confirmed";
     await prisma.afaRegistration.updateMany({
       where: { id, grandTechState: "SUBMITTING" },
       data: {
@@ -115,8 +115,8 @@ async function checkAfaStatus(id: string, providerId: string, client: GrandTechA
       data: {
         grandTechCheckAt: nextCheck(error),
         grandTechIssue: error instanceof GrandTechAfaError
-          ? `GrandTech status lookup returned HTTP ${error.status}`
-          : "GrandTech status lookup could not be confirmed",
+          ? `GrandCodes status lookup returned HTTP ${error.status}`
+          : "GrandCodes status lookup could not be confirmed",
       },
     });
   }
@@ -128,7 +128,7 @@ export async function reconcileGrandTechAfa() {
 
   await prisma.afaRegistration.updateMany({
     where: { grandTechState: "SUBMITTING", grandTechCheckAt: { lte: new Date() } },
-    data: { grandTechState: "REVIEW", grandTechCheckAt: null, grandTechIssue: "Interrupted GrandTech submission. Verify upstream before resubmitting." },
+    data: { grandTechState: "REVIEW", grandTechCheckAt: null, grandTechIssue: "Interrupted GrandCodes submission. Verify upstream before resubmitting." },
   });
   const rows = await prisma.afaRegistration.findMany({
     where: {
@@ -162,7 +162,7 @@ export function startGrandTechAfaPoller() {
     try {
       await reconcileGrandTechAfa();
     } catch {
-      console.error("GrandTech AFA reconciliation failed.");
+      console.error("GrandCodes AFA reconciliation failed.");
     } finally {
       running = false;
     }
