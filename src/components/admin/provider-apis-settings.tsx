@@ -585,6 +585,8 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
             <div className="relative">
               <Input
                 type={showElitnutKey ? "text" : "password"}
+                autoComplete="new-password"
+                name="elitnut_api_key_secret"
                 placeholder={settings.elitnut_key_configured === "true" ? "Key configured · enter to replace" : "Enter your Elitnut key"}
                 value={settings.elitnut_api_key ?? ""}
                 onChange={(e) => setSettings((s) => ({ ...s, elitnut_api_key: e.target.value }))}
@@ -667,6 +669,8 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
             <div className="relative">
               <Input
                 type={showGrandTechKey ? "text" : "password"}
+                autoComplete="new-password"
+                name="grandcodes_api_key_secret"
                 placeholder={settings.grandtech_key_configured === "true" ? "Key configured · enter to replace" : "Enter your GrandCodes key (dfp_...)"}
                 value={settings.grandtech_api_key ?? ""}
                 onChange={(e) => setSettings((s) => ({ ...s, grandtech_api_key: e.target.value }))}
@@ -746,6 +750,8 @@ export function ProviderApisSettings({ settings, setSettings, onSave, saving }: 
             <div className="relative">
               <Input
                 type={showDataHubNetKey ? "text" : "password"}
+                autoComplete="new-password"
+                name="datahubnet_api_key_secret"
                 placeholder={settings.datahubnet_key_configured === "true" ? "Key configured · enter to replace" : "Enter your DataHubNet API key"}
                 value={settings.datahubnet_api_key ?? ""}
                 onChange={(e) => setSettings((s) => ({ ...s, datahubnet_api_key: e.target.value }))}
