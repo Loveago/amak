@@ -8,6 +8,11 @@ import {
   ApiError,
 } from "@/lib/developer-api";
 import { isOrderProcessingHalted, getDefaultProfileId, getPricingForProfile, resolveUserWholesalePrice } from "@/lib/orders";
+import {
+  getNetworkAvailabilityState,
+  getNetworkUnavailableMessage,
+  isNetworkEnabled,
+} from "@/lib/network-availability";
 import { distributeAffiliateCommissions } from "@/lib/affiliate";
 import { dispatchWebhookEvent } from "@/lib/webhooks";
 import { phoneSchema } from "@/lib/validation";
@@ -420,13 +425,23 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const netSetting = await prisma.systemSetting.findUnique({
-      where: { key: `network_${pkg.network.toLowerCase()}_enabled` },
-    });
+    const [{ networks: netAvailMap, reasons: netReasons }, netSetting] = await Promise.all([
+      getNetworkAvailabilityState(),
+      prisma.systemSetting.findUnique({
+        where: { key: `network_${pkg.network.toLowerCase()}_enabled` },
+      }),
+    ]);
     if (netSetting?.value === "false") {
       throw new ApiError(
         "ORDER_PROCESSING_UNAVAILABLE",
         `Order processing for network '${pkg.network}' is currently disabled. Please try again later.`,
+        503
+      );
+    }
+    if (!(await isNetworkEnabled(pkg.network, netAvailMap))) {
+      throw new ApiError(
+        "ORDER_PROCESSING_UNAVAILABLE",
+        getNetworkUnavailableMessage(pkg.network, netReasons),
         503
       );
     }

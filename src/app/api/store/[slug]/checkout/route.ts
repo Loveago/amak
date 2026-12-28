@@ -14,6 +14,11 @@ import {
 import { isPaystackConfigured, initializeTransaction } from "@/lib/paystack";
 import { validateMtnOrderRecipient } from "@/lib/mtn-verification";
 import { resolveUserWholesalePrice, getOrderAvailabilityStatus } from "@/lib/orders";
+import {
+  getNetworkAvailabilityState,
+  getNetworkUnavailableMessage,
+  isNetworkEnabled,
+} from "@/lib/network-availability";
 
 /**
  * Public storefront checkout (no sign-in): validates the bundle + recipient
@@ -76,6 +81,11 @@ export async function POST(
     });
     if (!product || !product.isActive) {
       return apiError(404, "That bundle is not available");
+    }
+
+    const { networks: networkAvailMap, reasons: networkReasons } = await getNetworkAvailabilityState();
+    if (!(await isNetworkEnabled(product.dataPackage.network, networkAvailMap))) {
+      return apiError(503, getNetworkUnavailableMessage(product.dataPackage.network, networkReasons));
     }
 
     // Central MTN Number Verification Check (§16, §17)

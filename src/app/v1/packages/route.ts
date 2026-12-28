@@ -8,6 +8,7 @@ import {
   ApiError,
 } from "@/lib/developer-api";
 import { getDefaultProfileId, getEffectivePricingProfileForUser } from "@/lib/orders";
+import { getNetworkAvailabilityState, isNetworkEnabled, normalizeNetworkKey } from "@/lib/network-availability";
 
 export async function OPTIONS() {
   return new NextResponse(null, {
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
       whereClause.active = false;
     }
 
-    const [packages, user, defaultProfileId] = await Promise.all([
+    const [packages, user, defaultProfileId, { networks: netAvailMap }] = await Promise.all([
       prisma.dataPackage.findMany({
         where: whereClause,
         orderBy: [{ network: "asc" }, { gbAmount: "asc" }, { sortOrder: "asc" }],
@@ -55,6 +56,7 @@ export async function GET(request: NextRequest) {
         select: { id: true, role: true, pricingProfileId: true },
       }),
       getDefaultProfileId(),
+      getNetworkAvailabilityState(),
     ]);
 
     // Load price tiers for this user's effective profile
@@ -101,6 +103,7 @@ export async function GET(request: NextRequest) {
 
       const slugId = `${pkg.network.toLowerCase()}-${pkg.gbAmount}gb`;
 
+      const netEnabled = netAvailMap[normalizeNetworkKey(pkg.network)] !== false;
       return {
         id: slugId,
         packageId: pkg.id,
@@ -109,7 +112,7 @@ export async function GET(request: NextRequest) {
         dataGb: pkg.gbAmount,
         price: Number((distinctPrice ?? 0).toFixed(2)),
         currency: "GHS",
-        available: pkg.active,
+        available: pkg.active && netEnabled,
       };
     });
 

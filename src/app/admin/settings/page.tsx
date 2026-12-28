@@ -33,6 +33,7 @@ import {
   Clock,
 } from "lucide-react";
 import { ProviderApisSettings } from "@/components/admin/provider-apis-settings";
+import { NetworkSwitchesCard } from "@/components/admin/network-switches-card";
 import { DEFAULT_NETWORK_VALIDITY } from "@/lib/types";
 import {
   DEFAULT_SCHEDULED_OFFLINE_END,
@@ -480,6 +481,9 @@ export default function AdminSettingsPage() {
                 {isHalted ? "⚠ Order processing is currently HALTED" : "✓ Order processing is running normally"}
               </p>
             </div>
+
+            {/* Per-Network Availability Switches */}
+            <NetworkSwitchesCard />
 
             {/* Scheduled Off-Hours Auto-Switch (GMT+0 London Time) */}
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-4">

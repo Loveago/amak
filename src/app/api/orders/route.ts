@@ -3,6 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { sendOrdersSchema } from "@/lib/validation";
 import { createOrder, getOrderAvailabilityStatus, resolveUserWholesalePrice } from "@/lib/orders";
+import {
+  getNetworkAvailabilityState,
+  getNetworkUnavailableMessage,
+  isNetworkEnabled,
+} from "@/lib/network-availability";
 import { distributeAffiliateCommissions } from "@/lib/affiliate";
 import {
   validateMtnOrderRecipient,
@@ -76,6 +81,14 @@ export async function POST(request: NextRequest) {
           400,
           `${o.network} ${o.gbAmount}GB is currently unavailable. Please refresh the page and try again.`
         );
+      }
+    }
+
+    // Enforce per-network availability switches
+    const { networks: networkAvailMap, reasons: networkReasons } = await getNetworkAvailabilityState();
+    for (const o of deduplicatedOrders) {
+      if (!(await isNetworkEnabled(o.network, networkAvailMap))) {
+        return apiError(503, getNetworkUnavailableMessage(o.network, networkReasons));
       }
     }
 

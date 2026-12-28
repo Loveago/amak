@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { handleRouteError, apiError } from "@/lib/api-helpers";
 import { getSetting, resolveUserWholesalePrice } from "@/lib/orders";
+import { getNetworkAvailabilityState } from "@/lib/network-availability";
 
 export async function GET(request: NextRequest) {
   try {
@@ -34,8 +35,15 @@ export async function GET(request: NextRequest) {
       where: { key: "number_submission_page_enabled" },
     });
     const submissionEnabled = killSwitch?.value !== "false";
+    const { networks: networkAvailability, reasons: networkReasons } = await getNetworkAvailabilityState();
 
-    return NextResponse.json({ packages: data, submissionEnabled, userBalance: user.balance });
+    return NextResponse.json({
+      packages: data,
+      submissionEnabled,
+      userBalance: user.balance,
+      networkAvailability,
+      networkReasons,
+    });
   } catch (err) {
     return handleRouteError(err);
   }

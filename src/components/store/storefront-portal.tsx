@@ -21,6 +21,10 @@ import {
 } from "lucide-react";
 import { buildWhatsAppLink } from "@/lib/storefront-utils";
 import type { NetworkProvider } from "@/lib/types";
+import {
+  getNetworkUnavailableMessage,
+  isNetworkEnabledInMap,
+} from "@/lib/network-availability-client";
 
 export interface StorefrontProductItem {
   packageId: string;
@@ -47,6 +51,8 @@ interface StorefrontPortalProps {
   };
   products: StorefrontProductItem[];
   availableNetworks: string[];
+  networkAvailability?: Record<string, boolean>;
+  networkReasons?: Record<string, string>;
 }
 
 // Carrier prefix detection helper for Ghana
@@ -131,6 +137,8 @@ export function StorefrontPortal({
   storefront,
   products,
   availableNetworks,
+  networkAvailability,
+  networkReasons,
 }: StorefrontPortalProps) {
   // Navigation tabs: data | track | afa | reviews
   const isReviewsEnabled = storefront.reviewsEnabled ?? true;
@@ -576,6 +584,11 @@ export function StorefrontPortal({
             >
               <span className={`h-2 w-2 rounded-full ${activeNetwork === "MTN" ? "bg-[#12251e]" : "bg-[#FFCB05]"}`} />
               <span>MTN</span>
+              {!isNetworkEnabledInMap("MTN", networkAvailability) && (
+                <span className="rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-bold uppercase text-rose-700 dark:text-rose-300">
+                  Paused
+                </span>
+              )}
             </button>
 
             {/* Telecel */}
@@ -590,6 +603,11 @@ export function StorefrontPortal({
             >
               <span className={`h-2 w-2 rounded-full ${activeNetwork === "TELECEL" ? "bg-white" : "bg-[#E4002B]"}`} />
               <span>Telecel</span>
+              {!isNetworkEnabledInMap("TELECEL", networkAvailability) && (
+                <span className="rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-bold uppercase text-rose-700 dark:text-rose-300">
+                  Paused
+                </span>
+              )}
             </button>
 
             {/* AirtelTigo iShare */}
@@ -610,6 +628,11 @@ export function StorefrontPortal({
                 }`}
               />
               <span>AT iShare</span>
+              {!isNetworkEnabledInMap("AIRTELTIGO", networkAvailability) && (
+                <span className="rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-bold uppercase text-rose-700 dark:text-rose-300">
+                  Paused
+                </span>
+              )}
             </button>
 
             {/* AirtelTigo Big Time */}
@@ -625,6 +648,11 @@ export function StorefrontPortal({
               >
                 <span className={`h-2 w-2 rounded-full ${activeNetwork === "AIRTELTIGO_BIGTIME" ? "bg-white" : "bg-[#0284C7]"}`} />
                 <span>AT Big Time</span>
+                {!isNetworkEnabledInMap("AIRTELTIGO_BIGTIME", networkAvailability) && (
+                  <span className="rounded bg-rose-500/20 px-1 py-0.5 text-[9px] font-bold uppercase text-rose-700 dark:text-rose-300">
+                    Paused
+                  </span>
+                )}
               </button>
             )}
 
@@ -667,6 +695,14 @@ export function StorefrontPortal({
               })}
           </div>
 
+          {/* Paused Network Banner */}
+          {!isNetworkEnabledInMap(activeNetwork, networkAvailability) && (
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{getNetworkUnavailableMessage(activeNetwork, networkReasons)}</span>
+            </div>
+          )}
+
           {/* Neutral High-Contrast Bundle Card Grid */}
           {filteredProducts.length === 0 ? (
             <div className="mt-6 rounded-xl bg-white dark:bg-[#172821] p-8 text-center text-xs text-[#496056] dark:text-[#a5bdb0] border border-[#d9e3da] dark:border-[#2b4539]">
@@ -676,13 +712,15 @@ export function StorefrontPortal({
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {filteredProducts.map((pkg) => {
                 const meta = carrierMeta(pkg.network);
+                const isPkgNetOn = isNetworkEnabledInMap(pkg.network, networkAvailability);
 
                 return (
                   <button
                     key={pkg.packageId}
                     type="button"
+                    disabled={!isPkgNetOn}
                     onClick={() => handleOpenBuy(pkg)}
-                    className="group flex flex-col justify-between rounded-xl bg-white dark:bg-[#172821] border border-[#d9e3da] dark:border-[#2b4539] p-3.5 text-left transition-all hover:border-[#14634d]/50 dark:hover:border-[#50c49a]/60 hover:bg-[#f4f7f2] dark:hover:bg-[#1d342a] active:scale-[0.98] cursor-pointer"
+                    className="group flex flex-col justify-between rounded-xl bg-white dark:bg-[#172821] border border-[#d9e3da] dark:border-[#2b4539] p-3.5 text-left transition-all hover:border-[#14634d]/50 dark:hover:border-[#50c49a]/60 hover:bg-[#f4f7f2] dark:hover:bg-[#1d342a] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {/* Top Row: Validity + Status Dot */}
                     <div className="flex items-center justify-between gap-2 w-full">

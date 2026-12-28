@@ -18,6 +18,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { LiveDeliverySpeedCard } from "@/components/send/live-delivery-speed-card";
 import {
+  getNetworkUnavailableMessage,
+  isNetworkEnabledInMap,
+} from "@/lib/network-availability-client";
+import {
   AlertTriangle,
   Check,
   ClipboardPaste,
@@ -61,6 +65,8 @@ export default function SendOrderPage() {
   const { toast } = useToast();
   const [packages, setPackages] = React.useState<Pkg[]>([]);
   const [submissionEnabled, setSubmissionEnabled] = React.useState(true);
+  const [networkAvailability, setNetworkAvailability] = React.useState<Record<string, boolean>>({});
+  const [networkReasons, setNetworkReasons] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(true);
   const [network, setNetwork] = React.useState<NetworkProvider>("MTN");
   const [tab, setTab] = React.useState<"paste" | "upload">("paste");
@@ -144,6 +150,12 @@ export default function SendOrderPage() {
         }
         if (typeof d.userBalance === "number") {
           setUserBalance(d.userBalance);
+        }
+        if (d.networkAvailability && typeof d.networkAvailability === "object") {
+          setNetworkAvailability(d.networkAvailability);
+        }
+        if (d.networkReasons && typeof d.networkReasons === "object") {
+          setNetworkReasons(d.networkReasons);
         }
       })
       .catch(() => toast("Failed to load packages", "error"))
@@ -915,7 +927,11 @@ export default function SendOrderPage() {
                       <h4 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white truncate">
                         {NETWORK_LABELS[n]}
                       </h4>
-                      {isSelected ? (
+                      {!isNetworkEnabledInMap(n, networkAvailability) ? (
+                        <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-600 dark:text-rose-300 shrink-0">
+                          Paused
+                        </span>
+                      ) : isSelected ? (
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       ) : (
                         <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" />
@@ -1002,6 +1018,12 @@ export default function SendOrderPage() {
 
             {/* Input Station Body */}
             <div className="p-5">
+              {!isNetworkEnabledInMap(activeNetwork, networkAvailability) && (
+                <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{getNetworkUnavailableMessage(activeNetwork, networkReasons)}</span>
+                </div>
+              )}
               {loading ? (
                 <div className="py-12 text-center space-y-2">
                   <Loader2 className="mx-auto h-6 w-6 animate-spin text-emerald-600" />

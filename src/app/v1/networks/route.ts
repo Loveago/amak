@@ -8,6 +8,7 @@ import {
   ApiError,
 } from "@/lib/developer-api";
 import { isOrderProcessingHalted } from "@/lib/orders";
+import { getNetworkAvailabilityState, getNetworkUnavailableReason, isNetworkEnabled } from "@/lib/network-availability";
 
 export async function OPTIONS() {
   return new NextResponse(null, {
@@ -40,31 +41,35 @@ export async function GET(request: NextRequest) {
     const activeSet = new Set(activePackages.map((p) => p.network.toUpperCase()));
     const halted = await isOrderProcessingHalted();
 
-    const [mtnEnabled, telecelEnabled, atEnabled] = await Promise.all([
+    const [{ networks: netAvailMap, reasons: netReasons }, mtnEnabled, telecelEnabled, atEnabled] = await Promise.all([
+      getNetworkAvailabilityState(),
       prisma.systemSetting.findUnique({ where: { key: "network_mtn_enabled" } }),
       prisma.systemSetting.findUnique({ where: { key: "network_telecel_enabled" } }),
       prisma.systemSetting.findUnique({ where: { key: "network_airteltigo_enabled" } }),
     ]);
 
-    const mtnOk = !halted && activeSet.has("MTN") && mtnEnabled?.value !== "false";
-    const telecelOk = !halted && activeSet.has("TELECEL") && telecelEnabled?.value !== "false";
-    const atOk = !halted && activeSet.has("AIRTELTIGO") && atEnabled?.value !== "false";
+    const mtnOk = !halted && activeSet.has("MTN") && mtnEnabled?.value !== "false" && await isNetworkEnabled("MTN", netAvailMap);
+    const telecelOk = !halted && activeSet.has("TELECEL") && telecelEnabled?.value !== "false" && await isNetworkEnabled("TELECEL", netAvailMap);
+    const atOk = !halted && activeSet.has("AIRTELTIGO") && atEnabled?.value !== "false" && await isNetworkEnabled("AIRTELTIGO", netAvailMap);
 
     const networks = [
       {
         id: "mtn",
         name: "MTN",
         status: mtnOk ? "AVAILABLE" : "UNAVAILABLE",
+        ...(mtnOk ? {} : { reason: getNetworkUnavailableReason("MTN", netReasons) }),
       },
       {
         id: "telecel",
         name: "Telecel",
         status: telecelOk ? "AVAILABLE" : "UNAVAILABLE",
+        ...(telecelOk ? {} : { reason: getNetworkUnavailableReason("TELECEL", netReasons) }),
       },
       {
         id: "airteltigo",
         name: "AirtelTigo",
         status: atOk ? "AVAILABLE" : "UNAVAILABLE",
+        ...(atOk ? {} : { reason: getNetworkUnavailableReason("AIRTELTIGO", netReasons) }),
       },
     ];
 

@@ -15,6 +15,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { useToast } from "@/components/toast";
+import {
+  getNetworkUnavailableMessage,
+  isNetworkEnabledInMap,
+} from "@/lib/network-availability-client";
 import { formatGHS } from "@/lib/types";
 
 type Network = string;
@@ -80,6 +84,8 @@ export default function BuyNowPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submissionEnabled, setSubmissionEnabled] = useState(true);
+  const [networkAvailability, setNetworkAvailability] = useState<Record<string, boolean>>({});
+  const [networkReasons, setNetworkReasons] = useState<Record<string, string>>({});
 
   const [selectedNetwork, setSelectedNetwork] = useState<Network>("MTN");
   const [sizeFilter, setSizeFilter] = useState<"ALL" | "MICRO" | "STANDARD" | "HEAVY">("ALL");
@@ -104,6 +110,12 @@ export default function BuyNowPage() {
         setPackages(pkgs);
         setBalance(typeof data.userBalance === "number" ? data.userBalance : 0);
         if (data.submissionEnabled === false) setSubmissionEnabled(false);
+        if (data.networkAvailability && typeof data.networkAvailability === "object") {
+          setNetworkAvailability(data.networkAvailability);
+        }
+        if (data.networkReasons && typeof data.networkReasons === "object") {
+          setNetworkReasons(data.networkReasons);
+        }
       }
     } catch {
       toast("Failed to load bundle catalog", "error");
@@ -293,6 +305,7 @@ export default function BuyNowPage() {
           {networkTabs.map((net) => {
             const active = selectedNetwork === net.id;
             const count = packages.filter((p) => p.network === net.id).length;
+            const isNetOn = isNetworkEnabledInMap(net.id, networkAvailability);
             return (
               <button
                 key={net.id}
@@ -306,6 +319,11 @@ export default function BuyNowPage() {
               >
                 <span className={`h-2 w-2 rounded-full ${net.dot}`} />
                 <span>{net.label}</span>
+                {!isNetOn && (
+                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-600 dark:text-rose-300">
+                    Paused
+                  </span>
+                )}
                 <span
                   className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
                     active
@@ -346,6 +364,14 @@ export default function BuyNowPage() {
         </div>
       </div>
 
+      {/* Selected Network Paused Banner */}
+      {!isNetworkEnabledInMap(selectedNetwork, networkAvailability) && (
+        <div className="flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
+          <WifiOff className="h-4 w-4 shrink-0" />
+          <span>{getNetworkUnavailableMessage(selectedNetwork, networkReasons)}</span>
+        </div>
+      )}
+
       {/* ── FULL-CLICK COMPACT BUNDLE TILES (STOREFRONT FLOW) ──────────────── */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
@@ -360,12 +386,13 @@ export default function BuyNowPage() {
           {filteredPackages.map((pkg) => {
             const meta = getCarrierMeta(pkg.network);
             const price = pkg.price ?? pkg.retailPriceGHS ?? 0;
+            const isPkgNetOn = isNetworkEnabledInMap(pkg.network, networkAvailability);
 
             return (
               <button
                 key={pkg.id}
                 type="button"
-                disabled={!submissionEnabled}
+                disabled={!submissionEnabled || !isPkgNetOn}
                 onClick={() => handleOpenModal(pkg)}
                 className="group flex flex-col justify-between rounded-xl bg-white dark:bg-[#172821] border border-[#d9e3da] dark:border-[#2b4539] p-3.5 text-left transition-all hover:border-[#14634d]/50 dark:hover:border-[#50c49a]/60 hover:bg-[#f4f7f2] dark:hover:bg-[#1d342a] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >

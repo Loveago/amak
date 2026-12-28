@@ -4,6 +4,7 @@ import { Clock } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { fromPesewas, syncStorefrontProducts } from "@/lib/storefront";
 import { getOrderAvailabilityStatus } from "@/lib/orders";
+import { getNetworkAvailabilityState } from "@/lib/network-availability";
 import { getAfaSettings } from "@/lib/afa";
 import { NETWORK_ORDER, storeHref } from "@/components/store/brands";
 import { buildWhatsAppLink } from "@/lib/storefront-utils";
@@ -30,6 +31,7 @@ export default async function PublicStorePage({
     validitySetting,
     customCategoriesSetting,
     activePackageNetworks,
+    networkAvailabilityState,
   ] = await Promise.all([
     prisma.storefront.findUnique({ where: { slug } }),
     prisma.systemSetting.findUnique({ where: { key: "storefront_feature_enabled" } }),
@@ -42,6 +44,7 @@ export default async function PublicStorePage({
       select: { network: true },
       distinct: ["network"],
     }),
+    getNetworkAvailabilityState(),
   ]);
   if (!storefront || storefront.status !== "ENABLED") notFound();
 
@@ -247,6 +250,8 @@ export default async function PublicStorePage({
             ...activePackageNetworks.map((p) => p.network),
           ])
         )}
+        networkAvailability={networkAvailabilityState.networks}
+        networkReasons={networkAvailabilityState.reasons}
       />
     </div>
   );
