@@ -7,6 +7,7 @@ export interface PopupAnnouncementData {
   id: string;
   title: string;
   message: string;
+  imageUrl?: string | null;
   maxViews: number;
   updatedAt?: string;
 }
@@ -20,7 +21,7 @@ export function PopupAnnouncementModal({
   const [seenCount, setSeenCount] = React.useState(0);
 
   React.useEffect(() => {
-    if (!announcement || !announcement.message.trim()) return;
+    if (!announcement || (!announcement.message.trim() && !announcement.imageUrl?.trim())) return;
     const storageKey = `amak_popup_${announcement.id || "default"}`;
     const maxViews = Math.max(1, announcement.maxViews || 1);
 
@@ -120,9 +121,21 @@ export function PopupAnnouncementModal({
 
         {/* Body */}
         <div className="p-5 space-y-4">
-          <div className="text-sm text-[#12251e] dark:text-[#f0f7f1] whitespace-pre-line leading-relaxed">
-            {announcement.message}
-          </div>
+          {announcement.imageUrl?.trim() && (
+            <div className="overflow-hidden rounded-xl border border-[#d9e3da] dark:border-[#2b4539] bg-[#f4f7f2] dark:bg-[#101c18]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={announcement.imageUrl}
+                alt={announcement.title || "Announcement"}
+                className="w-full max-h-72 object-contain mx-auto"
+              />
+            </div>
+          )}
+          {announcement.message.trim() && (
+            <div className="text-sm text-[#12251e] dark:text-[#f0f7f1] whitespace-pre-line leading-relaxed">
+              {announcement.message}
+            </div>
+          )}
 
           {/* View Counter Row */}
           <div className="pt-3 border-t border-[#d9e3da] dark:border-[#2b4539] flex items-center justify-between gap-3 text-xs text-[#496056] dark:text-[#a5bdb0]">

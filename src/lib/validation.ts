@@ -268,6 +268,7 @@ export const settingsSchema = z.object({
   popup_announcement_enabled: z.enum(["true", "false"]).optional(),
   popup_announcement_title: z.string().max(120).optional(),
   popup_announcement_message: z.string().max(2000).optional(),
+  popup_announcement_image: z.string().max(2_000_000).optional(),
   popup_announcement_max_views: z.string().max(10).optional(),
   popup_announcement_id: z.string().max(80).optional(),
   popup_announcement_updated_at: z.string().max(80).optional(),

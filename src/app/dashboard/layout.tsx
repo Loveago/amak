@@ -27,6 +27,7 @@ export default async function DashboardLayout({
             "popup_announcement_enabled",
             "popup_announcement_title",
             "popup_announcement_message",
+            "popup_announcement_image",
             "popup_announcement_max_views",
             "popup_announcement_id",
             "popup_announcement_updated_at",
@@ -44,11 +45,13 @@ export default async function DashboardLayout({
   const popupMap: Record<string, string> = {};
   for (const row of popupSettings) popupMap[row.key] = row.value;
   const popupAnnouncement =
-    popupMap.popup_announcement_enabled === "true" && popupMap.popup_announcement_message?.trim()
+    popupMap.popup_announcement_enabled === "true" &&
+    (popupMap.popup_announcement_message?.trim() || popupMap.popup_announcement_image?.trim())
       ? {
           id: popupMap.popup_announcement_id || "default",
           title: popupMap.popup_announcement_title?.trim() || "Delivery update",
-          message: popupMap.popup_announcement_message.trim(),
+          message: popupMap.popup_announcement_message?.trim() || "",
+          imageUrl: popupMap.popup_announcement_image?.trim() || null,
           maxViews: Math.max(1, parseInt(popupMap.popup_announcement_max_views || "1", 10) || 1),
           updatedAt: popupMap.popup_announcement_updated_at || undefined,
         }

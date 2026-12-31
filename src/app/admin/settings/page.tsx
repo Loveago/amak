@@ -31,6 +31,7 @@ import {
   Check,
   Server,
   Clock,
+  ImagePlus,
 } from "lucide-react";
 import { ProviderApisSettings } from "@/components/admin/provider-apis-settings";
 import { NetworkSwitchesCard } from "@/components/admin/network-switches-card";
@@ -1120,6 +1121,87 @@ export default function AdminSettingsPage() {
                   }
                   placeholder="Delivery is currently on fire! Keep your orders coming."
                 />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label>Pop-up Picture (Optional)</Label>
+                  {settings.popup_announcement_image?.trim() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSettings((s) => ({ ...s, popup_announcement_image: "" }))
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove Picture
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Input
+                    value={
+                      settings.popup_announcement_image?.startsWith("data:")
+                        ? "(Uploaded image ready — click Save Settings)"
+                        : (settings.popup_announcement_image ?? "")
+                    }
+                    readOnly={settings.popup_announcement_image?.startsWith("data:")}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, popup_announcement_image: e.target.value }))
+                    }
+                    placeholder="Paste image URL (https://...) or upload a picture"
+                    className="flex-1"
+                  />
+                  <label className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <ImagePlus className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <span>Upload Picture</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        if (file.size > 8 * 1024 * 1024) {
+                          toast("Image must be smaller than 8 MB", "error");
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const img = new Image();
+                          img.onload = () => {
+                            const maxW = 960;
+                            const scale = img.width > maxW ? maxW / img.width : 1;
+                            const canvas = document.createElement("canvas");
+                            canvas.width = Math.round(img.width * scale);
+                            canvas.height = Math.round(img.height * scale);
+                            const ctx = canvas.getContext("2d");
+                            if (!ctx) return;
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+                            setSettings((s) => ({ ...s, popup_announcement_image: dataUrl }));
+                            toast("Picture attached — click Save Settings to apply", "success");
+                          };
+                          img.onerror = () => toast("Could not read selected image", "error");
+                          img.src = String(reader.result || "");
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                </div>
+                {settings.popup_announcement_image?.trim() && (
+                  <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={settings.popup_announcement_image}
+                      alt="Pop-up preview"
+                      className="mx-auto max-h-48 rounded-lg object-contain"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
