@@ -37,11 +37,6 @@ export function PopupAnnouncementModal({
 
       setSeenCount(parsed.views);
       setOpen(true);
-
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({ views: parsed.views + 1, dismissed: false })
-      );
     } catch {
       // ignore storage errors
     }
@@ -52,7 +47,21 @@ export function PopupAnnouncementModal({
   const maxViews = Math.max(1, announcement.maxViews || 1);
   const storageKey = `amak_popup_${announcement.id || "default"}`;
 
-  const handleClose = () => setOpen(false);
+  const handleClose = () => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const parsed: { views: number; dismissed: boolean } = raw
+        ? JSON.parse(raw)
+        : { views: 0, dismissed: false };
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ views: parsed.views + 1, dismissed: parsed.dismissed })
+      );
+    } catch {
+      // ignore
+    }
+    setOpen(false);
+  };
 
   const handleDontShowAgain = () => {
     try {
@@ -80,14 +89,13 @@ export function PopupAnnouncementModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-label={announcement.title || "Announcement"}
-      onClick={handleClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#d9e3da] dark:border-[#2b4539] bg-white dark:bg-[#172821] shadow-2xl overflow-hidden"
+        className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl border border-[#d9e3da] dark:border-[#2b4539] bg-white dark:bg-[#172821] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -120,14 +128,14 @@ export function PopupAnnouncementModal({
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto">
           {announcement.imageUrl?.trim() && (
             <div className="overflow-hidden rounded-xl border border-[#d9e3da] dark:border-[#2b4539] bg-[#f4f7f2] dark:bg-[#101c18]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={announcement.imageUrl}
                 alt={announcement.title || "Announcement"}
-                className="w-full max-h-72 object-contain mx-auto"
+                className="w-full max-h-96 object-contain mx-auto"
               />
             </div>
           )}

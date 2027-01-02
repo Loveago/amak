@@ -10,6 +10,7 @@ import { NETWORK_ORDER, storeHref } from "@/components/store/brands";
 import { buildWhatsAppLink } from "@/lib/storefront-utils";
 import { StorefrontPortal } from "@/components/store/storefront-portal";
 import { getNetworkValidity } from "@/lib/types";
+import { getActivePopupAnnouncement } from "@/lib/popup-announcement";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function PublicStorePage({
     customCategoriesSetting,
     activePackageNetworks,
     networkAvailabilityState,
+    popupAnnouncement,
   ] = await Promise.all([
     prisma.storefront.findUnique({ where: { slug } }),
     prisma.systemSetting.findUnique({ where: { key: "storefront_feature_enabled" } }),
@@ -45,6 +47,7 @@ export default async function PublicStorePage({
       distinct: ["network"],
     }),
     getNetworkAvailabilityState(),
+    getActivePopupAnnouncement(),
   ]);
   if (!storefront || storefront.status !== "ENABLED") notFound();
 
@@ -252,6 +255,7 @@ export default async function PublicStorePage({
         )}
         networkAvailability={networkAvailabilityState.networks}
         networkReasons={networkAvailabilityState.reasons}
+        popupAnnouncement={popupAnnouncement}
       />
     </div>
   );

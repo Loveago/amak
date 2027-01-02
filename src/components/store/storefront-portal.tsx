@@ -25,6 +25,7 @@ import {
   getNetworkUnavailableMessage,
   isNetworkEnabledInMap,
 } from "@/lib/network-availability-client";
+import { PopupAnnouncementModal, type PopupAnnouncementData } from "@/components/popup-announcement-modal";
 
 export interface StorefrontProductItem {
   packageId: string;
@@ -53,6 +54,7 @@ interface StorefrontPortalProps {
   availableNetworks: string[];
   networkAvailability?: Record<string, boolean>;
   networkReasons?: Record<string, string>;
+  popupAnnouncement?: PopupAnnouncementData | null;
 }
 
 // Carrier prefix detection helper for Ghana
@@ -139,6 +141,7 @@ export function StorefrontPortal({
   availableNetworks,
   networkAvailability,
   networkReasons,
+  popupAnnouncement,
 }: StorefrontPortalProps) {
   // Navigation tabs: data | track | afa | reviews
   const isReviewsEnabled = storefront.reviewsEnabled ?? true;
@@ -428,6 +431,7 @@ export function StorefrontPortal({
 
   return (
     <div className="min-h-screen bg-[#f4f7f2] dark:bg-[#101c18] text-[#12251e] dark:text-[#f0f7f1] font-sans pb-16">
+      <PopupAnnouncementModal announcement={popupAnnouncement} />
       {/* ── 1. CLEAN MERCHANT HEADER ─────────────────────────────────────────── */}
       <header className="bg-white dark:bg-[#172821] border-b border-[#d9e3da] dark:border-[#2b4539]">
         <div className="h-[3px] w-full bg-gradient-to-r from-[#14634d] via-[#50c49a] to-[#D97706]" />

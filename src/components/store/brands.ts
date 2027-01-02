@@ -21,12 +21,12 @@ export function networkBySlug(slug: string): NetworkProvider | null {
 }
 
 export function networkHref(storeSlug: string, network: NetworkProvider): string {
-  return `/${storeSlug}/${NETWORK_BRANDS[network].slug}`;
+  return `/store/${storeSlug}/${NETWORK_BRANDS[network].slug}`;
 }
 
 export function storeHref(storeSlug: string, subpath: string = ""): string {
   const cleanSub = subpath ? (subpath.startsWith("/") ? subpath : `/${subpath}`) : "";
-  return `/${storeSlug}${cleanSub}`;
+  return `/store/${storeSlug}${cleanSub}`;
 }
 
 export function ghs(amount: number): string {
